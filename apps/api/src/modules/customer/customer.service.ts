@@ -4,8 +4,14 @@ import {
   NotFoundException,
   ForbiddenException,
   UnauthorizedException,
+  Optional,
 } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import {
+  evaluateOfferEligibilityAndDiscount,
+  type OfferDbRow,
+} from '../offers/offers.service.js';
 import type {
   ResolveQrResponseDto,
   PublicMenuResponseDto,
@@ -20,7 +26,10 @@ import crypto from 'node:crypto';
 
 @Injectable()
 export class CustomerService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly notifications?: NotificationsService
+  ) {}
 
   /**
    * 1. Secure QR Token Resolution
@@ -48,12 +57,14 @@ export class CustomerService {
       table_code: string;
       table_label: string;
       table_status: string;
+      allow_qr_ordering: boolean | null;
     }>(
       `SELECT qt.id as qr_id, qt.status as qr_status, qt.expires_at,
               t.id as tenant_id, t.slug as tenant_slug, t.name as tenant_name, t.status as tenant_status,
               t.tax_rate_percent as tax_rate_percent,
               l.id as location_id, l.name as location_name, l.status as location_status,
-              rt.id as table_id, rt.table_code, rt.label as table_label, rt.status as table_status
+              rt.id as table_id, rt.table_code, rt.label as table_label, rt.status as table_status,
+              rt.allow_qr_ordering
        FROM qr_tokens qt
        JOIN restaurant_tables rt ON rt.id = qt.table_id
        JOIN locations l ON l.id = qt.location_id
@@ -90,6 +101,18 @@ export class CustomerService {
     if (row.table_status === 'OUT_OF_SERVICE' || row.table_status === 'INACTIVE') {
       throw new ForbiddenException(
         `Table is currently ${row.table_status.toLowerCase().replace('_', ' ')}. Please ask staff for seating assistance.`
+      );
+    }
+
+    if (row.allow_qr_ordering != null && !row.allow_qr_ordering) {
+      throw new ForbiddenException(
+        'QR ordering is disabled for this table. Please ask staff for assistance.'
+      );
+    }
+
+    if (row.allow_qr_ordering != null && !row.allow_qr_ordering) {
+      throw new ForbiddenException(
+        'QR ordering is disabled for this table. Please ask staff for assistance.'
       );
     }
 
@@ -460,20 +483,62 @@ export class CustomerService {
     const calculatedTaxMinor = taxRatePercent !== null
       ? Math.round(calculatedSubtotalMinor * (taxRatePercent / 100))
       : 0;
-    const calculatedTotalMinor = calculatedSubtotalMinor + calculatedTaxMinor;
 
-    // 4. Atomic Transaction: Order Header + Order Items + Status Event + Outbox Event
+    // 4. Atomic Transaction: Offer Evaluation (if any) + Order Header + Order Items + Status Event + Outbox Event
     const orderNumber = `ORD-${Date.now().toString().slice(-6)}`;
 
     try {
       const orderId = await this.db.transaction(async (client) => {
+        let discountMinor = 0;
+        let appliedOfferId: string | null = null;
+        let appliedOfferCode: string | null = null;
+        let appliedOfferName: string | null = null;
+
+        if (dto.offerId || (dto.offerCode && dto.offerCode.trim() !== '')) {
+          const offerRes = dto.offerId
+            ? await client.query<OfferDbRow>(
+                `SELECT * FROM offers WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
+                [session.tenant_id, dto.offerId]
+              )
+            : await client.query<OfferDbRow>(
+                `SELECT * FROM offers WHERE tenant_id = $1 AND LOWER(code) = LOWER($2) FOR UPDATE`,
+                [session.tenant_id, dto.offerCode!.trim()]
+              );
+
+          if (offerRes.rows.length === 0) {
+            throw new BadRequestException('Selected offer or promo code was not found.');
+          }
+          const offerRow = offerRes.rows[0];
+          const evalResult = evaluateOfferEligibilityAndDiscount(
+            offerRow,
+            session.location_id,
+            calculatedSubtotalMinor
+          );
+          if (!evalResult.valid) {
+            throw new BadRequestException(evalResult.reason || 'Offer is not eligible for this order.');
+          }
+
+          discountMinor = evalResult.discountMinor;
+          appliedOfferId = offerRow.id;
+          appliedOfferCode = offerRow.code;
+          appliedOfferName = offerRow.name;
+
+          await client.query(
+            `UPDATE offers SET usage_count = usage_count + 1, updated_at = now() WHERE id = $1`,
+            [offerRow.id]
+          );
+        }
+
+        const finalTotalMinor = Math.max(0, calculatedSubtotalMinor + calculatedTaxMinor - discountMinor);
+
         // Insert Order Header
         const orderInsert = await client.query<{ id: string }>(
           `INSERT INTO orders (
               tenant_id, location_id, table_session_id, table_id, order_number,
               status, currency, subtotal_minor, tax_minor, discount_minor, total_minor,
+              applied_offer_id, applied_offer_code,
               idempotency_key, source_channel, fulfilment_type, special_instructions
-           ) VALUES ($1, $2, $3, $4, $5, 'PLACED', 'INR', $6, $7, 0, $8, $9, 'QR_DINE_IN', 'DINE_IN', $10)
+           ) VALUES ($1, $2, $3, $4, $5, 'PLACED', 'INR', $6, $7, $8, $9, $10, $11, $12, 'QR_DINE_IN', 'DINE_IN', $13)
            RETURNING id`,
           [
             session.tenant_id,
@@ -483,12 +548,34 @@ export class CustomerService {
             orderNumber,
             calculatedSubtotalMinor,
             calculatedTaxMinor,
-            calculatedTotalMinor,
+            discountMinor,
+            finalTotalMinor,
+            appliedOfferId,
+            appliedOfferCode,
             dto.idempotencyKey.trim(),
             dto.specialInstructions || null,
           ]
         );
         const newOrderId = orderInsert.rows[0].id;
+
+        if (appliedOfferId && appliedOfferName !== null) {
+          await client.query(
+            `INSERT INTO offer_redemptions (
+               tenant_id, location_id, offer_id, order_id, table_session_id,
+               offer_code_snapshot, offer_name_snapshot, discount_minor
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+            [
+              session.tenant_id,
+              session.location_id,
+              appliedOfferId,
+              newOrderId,
+              session.id,
+              appliedOfferCode,
+              appliedOfferName,
+              discountMinor,
+            ]
+          );
+        }
 
         // Insert Order Items
         for (const item of resolvedOrderItems) {
@@ -528,7 +615,7 @@ export class CustomerService {
               orderId: newOrderId,
               orderNumber,
               tableCode: session.table_code,
-              totalMinor: calculatedTotalMinor,
+              totalMinor: finalTotalMinor,
             }),
           ]
         );
@@ -536,7 +623,21 @@ export class CustomerService {
         return newOrderId;
       });
 
-      return this.getOrderByIdInternal(orderId);
+      const hydratedOrder = await this.getOrderByIdInternal(orderId);
+      if (this.notifications) {
+        this.notifications
+          .notifyTenantUsers({
+            tenantId: session.tenant_id,
+            locationId: session.location_id,
+            roleCodes: ['OWNER', 'RESTAURANT_OWNER', 'MANAGER', 'RECEPTIONIST', 'CHEF'],
+            category: 'ORDER',
+            title: `New order ${orderNumber} (${session.table_code})`,
+            body: `Table ${session.table_label} placed an order for ₹${(hydratedOrder.totalMinor / 100).toFixed(2)}.`,
+            actionUrl: '/staff/reception',
+          })
+          .catch(() => {});
+      }
+      return hydratedOrder;
     } catch (err: any) {
       // SEC-IDEMP-01: If duplicate concurrent request hit unique idempotency constraint, return existing order
       if (err.code === '23505' && (err.message?.includes('uq_order_idempotency') || err.constraint === 'uq_order_idempotency')) {
@@ -598,6 +699,7 @@ export class CustomerService {
       subtotal_minor: number;
       tax_minor: number;
       discount_minor: number;
+      applied_offer_code: string | null;
       total_minor: number;
       chef_eta_minutes: number | null;
       rejection_reason: string | null;
@@ -607,7 +709,7 @@ export class CustomerService {
       tax_rate_percent: string | number | null;
     }>(
       `SELECT o.id, o.order_number, o.table_session_id, rt.table_code, rt.label as table_label,
-              o.status, o.currency, o.subtotal_minor, o.tax_minor, o.discount_minor, o.total_minor,
+              o.status, o.currency, o.subtotal_minor, o.tax_minor, o.discount_minor, o.applied_offer_code, o.total_minor,
               o.chef_eta_minutes, o.rejection_reason, o.cancellation_reason, o.special_instructions, o.created_at,
               t.tax_rate_percent as tax_rate_percent
        FROM orders o
@@ -649,6 +751,7 @@ export class CustomerService {
       taxMinor: o.tax_minor,
       taxRatePercent: o.tax_rate_percent !== null && o.tax_rate_percent !== undefined ? Number(o.tax_rate_percent) : null,
       discountMinor: o.discount_minor,
+      appliedOfferCode: o.applied_offer_code ?? null,
       totalMinor: o.total_minor,
       chefEtaMinutes: o.chef_eta_minutes || undefined,
       rejectionReason: o.rejection_reason || undefined,
@@ -682,6 +785,7 @@ export class CustomerService {
       subtotal_minor: number;
       tax_minor: number;
       discount_minor: number;
+      applied_offer_code: string | null;
       total_minor: number;
       chef_eta_minutes: number | null;
       rejection_reason: string | null;
@@ -691,7 +795,7 @@ export class CustomerService {
       tax_rate_percent: string | number | null;
     }>(
       `SELECT o.id, o.order_number, o.table_session_id, rt.table_code, rt.label as table_label,
-              o.status, o.currency, o.subtotal_minor, o.tax_minor, o.discount_minor, o.total_minor,
+              o.status, o.currency, o.subtotal_minor, o.tax_minor, o.discount_minor, o.applied_offer_code, o.total_minor,
               o.chef_eta_minutes, o.rejection_reason, o.cancellation_reason, o.special_instructions, o.created_at,
               t.tax_rate_percent as tax_rate_percent
        FROM orders o
@@ -732,6 +836,7 @@ export class CustomerService {
       taxMinor: o.tax_minor,
       taxRatePercent: o.tax_rate_percent !== null && o.tax_rate_percent !== undefined ? Number(o.tax_rate_percent) : null,
       discountMinor: o.discount_minor,
+      appliedOfferCode: o.applied_offer_code ?? null,
       totalMinor: o.total_minor,
       chefEtaMinutes: o.chef_eta_minutes || undefined,
       rejectionReason: o.rejection_reason || undefined,

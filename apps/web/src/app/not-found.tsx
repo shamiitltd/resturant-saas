@@ -73,14 +73,14 @@ export default function NotFound() {
         </Link>
 
         <div className="flex items-center gap-3">
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-[11px] font-bold text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Systems Online</span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800/80 border border-slate-700 text-xs font-medium text-slate-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span>Systems online</span>
           </span>
 
           <Link
             href={dashboardUrl}
-            className="flex items-center gap-1.5 rounded-xl bg-[#FF4E00] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+            className="flex items-center gap-1.5 rounded-lg bg-[#E04F00] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#C94700] transition-colors"
           >
             <LayoutDashboard className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Go to Dashboard</span>
@@ -94,16 +94,13 @@ export default function NotFound() {
         <div className="w-full max-w-2xl text-center space-y-6">
           {/* Visual 404 Illustration Badge */}
           <div className="relative inline-flex items-center justify-center">
-            {/* Background Glow */}
-            <div className="absolute -inset-4 rounded-full bg-orange-500/10 blur-xl" />
-
             <div className="relative flex flex-col items-center">
               <div className="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-3xl bg-linear-to-b from-orange-50 to-orange-100/80 border border-orange-200/80 shadow-md">
                 <Compass className="h-12 w-12 sm:h-14 sm:w-14 text-[#FF4E00] animate-spin-slow" />
               </div>
 
               {/* 404 Pill */}
-              <div className="-mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1 text-xs font-black tracking-wider text-white shadow-sm">
+              <div className="-mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1 text-xs font-semibold tracking-normal text-white shadow-sm">
                 <span>ERROR 404</span>
               </div>
             </div>
@@ -111,7 +108,7 @@ export default function NotFound() {
 
           {/* Headline & Description */}
           <div className="space-y-2 max-w-md mx-auto">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
               Page Not Found
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
@@ -149,7 +146,7 @@ export default function NotFound() {
 
           {/* Quick Route Directory Cards */}
           <div className="pt-6 border-t border-slate-200/80">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-3">
+            <p className="text-[11px] font-semibold uppercase tracking-normal text-slate-400 mb-3">
               Common Destinations
             </p>
 

@@ -6,8 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { fetchWithAuth } from '@/lib/api';
 import { BistroLogo } from '@/components/BistroLogo';
+import { NotificationBell } from '@/components/NotificationBell';
 import {
-  Crown,
   Home,
   BarChart2,
   UtensilsCrossed,
@@ -18,13 +18,12 @@ import {
   HeartHandshake,
   GitFork,
   Settings,
-  Bell,
-  Calendar,
-  ChevronDown,
   LogOut,
   MapPin,
   Menu,
   X,
+  Tag,
+  ChevronRight,
 } from 'lucide-react';
 import type { AuthMeResponseDto } from '@restaurant-saas/contracts';
 
@@ -32,13 +31,9 @@ const OWNER_NAV_ITEMS = [
   { href: '/owner/dashboard', label: 'Overview', icon: Home },
   { href: '/owner/sales', label: 'Sales & Reports', icon: BarChart2 },
   { href: '/owner/menu', label: 'Menu Management', icon: UtensilsCrossed },
-  { href: '/owner/inventory', label: 'Inventory', icon: BookOpen },
+  { href: '/owner/tables', label: 'Tables & QR', icon: Layers },
+  { href: '/owner/offers', label: 'Offers & Promotions', icon: Tag },
   { href: '/owner/staff', label: 'Staff & Roles', icon: Users2 },
-  { href: '/owner/tables', label: 'Tables & Reservations', icon: Layers },
-  { href: '/owner/marketplace', label: 'Marketplace', icon: Store },
-  { href: '/owner/loyalty', label: 'Customers & Loyalty', icon: HeartHandshake },
-  { href: '/owner/outlets', label: 'Outlets & Branches', icon: GitFork },
-  { href: '/owner/integrations', label: 'Integrations', icon: GitFork },
   { href: '/owner/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -49,34 +44,41 @@ export default function OwnerLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [authorized, setAuthorized] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [restaurantName, setRestaurantName] = useState('Spice Garden');
-  const [outletName, setOutletName] = useState('All Outlets');
-  const [userName, setUserName] = useState('Raghav Aggarwal');
-  const [userInitial, setUserInitial] = useState('R');
+  const [restaurantName, setRestaurantName] = useState('Restaurant');
+  const [outletName, setOutletName] = useState('Primary Outlet');
+  const [userName, setUserName] = useState('Owner');
+  const [userInitial, setUserInitial] = useState('O');
 
   useEffect(() => {
     async function loadProfile() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) {
-          router.push('/login');
+          router.replace('/login');
           return;
         }
 
         const profile = await fetchWithAuth<AuthMeResponseDto>('/v1/auth/me');
+        if (!profile.isPlatformAdmin && profile.memberships.length === 0) {
+          router.replace('/register');
+          return;
+        }
         if (profile.memberships.length > 0) {
           const m = profile.memberships[0];
-          setRestaurantName(m.tenantName || 'The Bistro');
+          setRestaurantName(m.tenantName || 'Restaurant');
           if (m.locations.length > 0) {
             setOutletName(m.locations[0].name);
           }
         }
         const name = profile.user.fullName || session.user.user_metadata?.full_name || 'Owner';
         setUserName(name);
-        setUserInitial(name.charAt(0).toUpperCase() || 'R');
+        setUserInitial(name.charAt(0).toUpperCase() || 'O');
+        setAuthorized(true);
       } catch (err) {
         console.warn('Failed to load owner profile in layout:', err);
+        router.replace('/login');
       }
     }
     loadProfile();
@@ -87,85 +89,98 @@ export default function OwnerLayout({
     router.push('/login');
   };
 
+  if (!authorized) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F6F2] text-xs text-[#7A756D]">
+        Verifying workspace session...
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen w-full bg-[#F8FAFC]" suppressHydrationWarning>
-      {/* Left Sidebar (Fixed 256px, locked strictly on the left side matching 01-owner-dashboard-overview.png) */}
+    <div className="flex min-h-screen w-full bg-[#F7F6F2] text-[#161513]" suppressHydrationWarning>
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-[#161513]/45 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Left Navigation Rail */}
       <aside
         suppressHydrationWarning
-        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-[#181111] text-slate-300 flex flex-col justify-between p-4 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-60 shrink-0 bg-[#EFECE6] border-r border-[#E5E1D8] text-[#524F49] flex flex-col justify-between p-3.5 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="space-y-4">
-          {/* Top Logo & App Name */}
-          <div className="flex items-center justify-between px-2 pt-2">
-            <BistroLogo theme="light" size="sm" />
+        <div className="space-y-5">
+          <div className="flex items-center justify-between px-1.5 pt-1">
+            <BistroLogo theme="dark" size="sm" />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close navigation"
               suppressHydrationWarning
-              className="lg:hidden text-slate-400 hover:text-white"
+              className="lg:hidden rounded-lg p-1 text-[#7A756D] hover:bg-[#E6E2DA] hover:text-[#161513]"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Owner Dashboard Pill Badge */}
-          <div className="px-1">
-            <div className="flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-300 shadow-xs">
-              <Crown className="h-4 w-4 text-amber-400 shrink-0" />
-              <span>Owner Dashboard</span>
-            </div>
+          <div className="space-y-1">
+            <p className="px-2.5 text-[10px] font-medium uppercase tracking-[0.08em] text-[#7A756D]">
+              Management
+            </p>
+            <nav className="space-y-0.5 text-[13px] font-medium max-h-[calc(100vh-195px)] overflow-y-auto scrollbar-none">
+              {OWNER_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive =
+                  pathname === item.href ||
+                  (item.href === '/owner/dashboard' && pathname === '/dashboard');
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
+                      isActive
+                        ? 'bg-white text-[#161513] font-semibold border border-[#E5E1D8] shadow-sm'
+                        : 'text-[#524F49] border border-transparent hover:bg-[#E6E2DA]/70 hover:text-[#161513]'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#C84B1F]' : 'text-[#7A756D]'}`}
+                      strokeWidth={1.75}
+                    />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
-
-          {/* Navigation Links */}
-          <nav className="space-y-1 text-xs font-medium pt-1 max-h-[calc(100vh-230px)] overflow-y-auto pr-1">
-            {OWNER_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                pathname === item.href ||
-                (item.href === '/owner/dashboard' && pathname === '/dashboard');
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 transition ${
-                    isActive
-                      ? 'bg-[#FF4E00] text-white font-bold shadow-sm'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
         </div>
 
-        {/* Bottom User Pill */}
-        <div className="border-t border-white/10 pt-3">
-          <div className="flex items-center justify-between rounded-xl px-2.5 py-2 hover:bg-white/5 transition">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFEAD8] text-[#EA580C] font-bold text-xs shadow-xs">
+        <div className="border-t border-[#E5E1D8] pt-3">
+          <div className="flex items-center justify-between rounded-lg px-2 py-1.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#171614] text-white font-medium text-xs">
                 {userInitial}
               </div>
-              <div className="text-left">
-                <p className="text-xs font-bold text-white leading-tight truncate max-w-[120px]">
-                  {userName}
-                </p>
-                <p className="text-[11px] text-slate-400 leading-tight">Owner</p>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-[#161513] truncate">{userName}</p>
+                <p className="text-[11px] text-[#7A756D]">Owner</p>
               </div>
             </div>
             <button
               type="button"
               onClick={handleSignOut}
               title="Sign Out"
+              aria-label="Sign Out"
               suppressHydrationWarning
-              className="text-slate-400 hover:text-red-400 transition"
+              className="rounded-lg p-1.5 text-[#7A756D] hover:bg-[#E6E2DA] hover:text-[#161513] transition-colors"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-4 w-4" strokeWidth={1.75} />
             </button>
           </div>
         </div>
@@ -173,57 +188,38 @@ export default function OwnerLayout({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 w-full overflow-x-hidden" suppressHydrationWarning>
-        {/* Top Header Bar */}
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40" suppressHydrationWarning>
-          <div className="flex items-center gap-3">
+        <header className="h-14 bg-white border-b border-[#E5E1D8] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40" suppressHydrationWarning>
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation"
               suppressHydrationWarning
-              className="lg:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg"
+              className="lg:hidden p-1.5 text-[#524F49] hover:bg-[#EFECE6] rounded-lg"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            {/* Outlet Selector Dropdown Pill */}
             <Link
               href="/select-outlet"
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-800 transition"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] hover:bg-[#EFECE6] px-2.5 py-1.5 text-xs font-medium text-[#161513] transition-colors truncate max-w-[260px] sm:max-w-sm"
             >
-              <MapPin className="h-3.5 w-3.5 text-[#FF4E00]" />
-              <span>{restaurantName} – {outletName}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400 ml-1" />
+              <MapPin className="h-3.5 w-3.5 text-[#C84B1F] shrink-0" />
+              <span className="truncate">{restaurantName} — {outletName}</span>
+              <ChevronRight className="h-3.5 w-3.5 text-[#7A756D] shrink-0" />
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Notification Bell */}
-            <button
-              type="button"
-              suppressHydrationWarning
-              className="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition"
-            >
-              <Bell className="h-4 w-4" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#FF4E00]" />
-            </button>
-
-            {/* Date Range Selector Pill */}
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
-              <Calendar className="h-3.5 w-3.5 text-slate-400" />
-              <span>Last 7 Days (8 Nov – 14 Nov 2026)</span>
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400 ml-1" />
-            </div>
-
-            {/* User Avatar Circle */}
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFEAD8] text-[#EA580C] font-bold text-xs shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <NotificationBell accent="ember" />
+            <div className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E1D8] bg-[#FBF0EB] text-[#C84B1F] font-semibold text-xs">
               {userInitial}
             </div>
           </div>
         </header>
 
-        {/* Page Content Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto" suppressHydrationWarning>
-          {children}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto scrollbar-sleek" suppressHydrationWarning>
+          <div className="mx-auto w-full max-w-[1380px]">{children}</div>
         </main>
       </div>
     </div>

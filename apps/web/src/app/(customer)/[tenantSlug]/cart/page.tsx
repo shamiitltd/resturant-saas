@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { publicFetch } from '@/lib/api';
@@ -15,8 +15,14 @@ import {
   AlertCircle,
   Loader2,
   CheckCircle2,
+  Tag,
+  X,
 } from 'lucide-react';
-import type { CustomerOrderResponseDto } from '@restaurant-saas/contracts';
+import type {
+  CustomerOrderResponseDto,
+  PublicOfferDto,
+  ValidateOfferResponseDto,
+} from '@restaurant-saas/contracts';
 
 function CartCheckoutContent() {
   const params = useParams();
@@ -43,6 +49,80 @@ function CartCheckoutContent() {
   const [redirectingOrderId, setRedirectingOrderId] = useState<string | null>(null);
   const [connectingTable, setConnectingTable] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Offers & Promo Code state
+  const [availableOffers, setAvailableOffers] = useState<PublicOfferDto[]>([]);
+  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [appliedOffer, setAppliedOffer] = useState<PublicOfferDto | null>(null);
+  const [discountMinor, setDiscountMinor] = useState(0);
+  const [offerFeedback, setOfferFeedback] = useState<string | null>(null);
+  const [validatingOffer, setValidatingOffer] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadOffers() {
+      try {
+        const qs = session?.locationId
+          ? `?locationId=${encodeURIComponent(session.locationId)}`
+          : '';
+        const list = await publicFetch<PublicOfferDto[]>(
+          `/v1/public/offers/${encodeURIComponent(tenantSlug)}${qs}`
+        );
+        if (!cancelled) setAvailableOffers(list || []);
+      } catch {
+        // Non-blocking: cart still works without offers
+      }
+    }
+    loadOffers();
+    return () => {
+      cancelled = true;
+    };
+  }, [tenantSlug, session?.locationId]);
+
+  const validateAndApplyOffer = useCallback(
+    async (opts: { offerId?: string; offerCode?: string }) => {
+      if (!session?.sessionToken) {
+        setOfferFeedback('Connect to a table first to apply offers.');
+        return;
+      }
+      setValidatingOffer(true);
+      setOfferFeedback(null);
+      try {
+        const res = await publicFetch<ValidateOfferResponseDto>('/v1/customer/offers/validate', {
+          method: 'POST',
+          body: JSON.stringify({
+            sessionToken: session.sessionToken,
+            offerId: opts.offerId,
+            offerCode: opts.offerCode,
+            subtotalMinor,
+          }),
+        });
+        if (res.valid && res.offer) {
+          setAppliedOffer(res.offer);
+          setDiscountMinor(res.discountMinor);
+          setOfferFeedback(null);
+        } else {
+          setAppliedOffer(null);
+          setDiscountMinor(0);
+          setOfferFeedback(res.reason || 'Offer is not applicable to your cart.');
+        }
+      } catch (err: any) {
+        setOfferFeedback(err.message || 'Could not validate promo code.');
+      } finally {
+        setValidatingOffer(false);
+      }
+    },
+    [session?.sessionToken, subtotalMinor]
+  );
+
+  // Re-evaluate applied offer when cart subtotal changes
+  useEffect(() => {
+    if (!appliedOffer || !session?.sessionToken) return;
+    validateAndApplyOffer({ offerId: appliedOffer.id });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotalMinor]);
+
+  const finalTotalMinor = Math.max(0, totalMinor - discountMinor);
 
   const handleConnectDemoTable = async () => {
     try {
@@ -99,6 +179,8 @@ function CartCheckoutContent() {
         idempotencyKey,
         customerName: customerName.trim() || undefined,
         customerPhone: customerPhone.trim() || undefined,
+        offerId: appliedOffer?.id || undefined,
+        offerCode: appliedOffer?.code || undefined,
         items: items.map((item) => ({
           itemId: item.itemId,
           quantity: item.quantity,
@@ -138,17 +220,17 @@ function CartCheckoutContent() {
   if (redirectingOrderId) {
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+        <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
           <CheckCircle2 className="h-8 w-8" />
         </div>
-        <h2 className="mt-4 font-extrabold text-slate-900 text-xl">Order Sent to Kitchen!</h2>
+        <h2 className="mt-4 font-semibold text-slate-900 text-xl">Order Sent to Kitchen</h2>
         <p className="mt-1 text-sm text-slate-500">
           Redirecting you to live kitchen tracking and your consolidated bill...
         </p>
         <Loader2 className="mt-5 h-6 w-6 animate-spin text-orange-600" />
         <Link
           href={`/${tenantSlug}/order/${redirectingOrderId}`}
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 font-bold text-sm text-white shadow-md shadow-orange-200 transition hover:bg-orange-700"
+          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#C84B1F] px-5 py-2.5 font-medium text-sm text-white transition-colors hover:bg-[#AC3D16]"
         >
           <span>Open Live Order Tracker</span>
         </Link>
@@ -159,16 +241,16 @@ function CartCheckoutContent() {
   if (items.length === 0) {
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+        <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
           <UtensilsCrossed className="h-8 w-8" />
         </div>
-        <h2 className="mt-4 font-extrabold text-slate-900 text-xl">Your Cart is Empty</h2>
+        <h2 className="mt-4 font-semibold text-slate-900 text-xl">Your Cart is Empty</h2>
         <p className="mt-1 text-sm text-slate-500">
           Discover our mouth-watering dishes and add them to your order.
         </p>
         <Link
           href={`/${tenantSlug}/menu`}
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 font-bold text-sm text-white shadow-md shadow-orange-200 transition hover:bg-orange-700"
+          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#C84B1F] px-5 py-2.5 font-medium text-sm text-white transition-colors hover:bg-[#AC3D16]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Browse Menu</span>
@@ -198,21 +280,21 @@ function CartCheckoutContent() {
 
       {/* Table Badge Header */}
       {session ? (
-        <div className="rounded-2xl border border-orange-100 bg-white p-4 shadow-xs mb-5 flex items-center justify-between">
+        <div className="rounded-xl border border-orange-100 bg-white p-4 shadow-xs mb-5 flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold text-orange-600 uppercase tracking-wider">
-              Table Order
+            <span className="text-xs font-medium text-[#C84B1F]">
+              Table order
             </span>
-            <h1 className="font-extrabold text-slate-900 text-lg">
+            <h1 className="font-semibold text-slate-900 text-lg">
               {session.tenantName} • {session.tableLabel}
             </h1>
           </div>
-          <span className="rounded-lg bg-orange-50 px-2.5 py-1 font-extrabold text-orange-700 text-xs">
+          <span className="rounded-lg bg-orange-50 px-2.5 py-1 font-mono font-semibold text-[#C84B1F] text-xs">
             {session.tableCode}
           </span>
         </div>
       ) : (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-xs mb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 shadow-xs mb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5 text-amber-800 font-bold text-xs">
               <AlertCircle className="h-4 w-4 text-amber-600" />
@@ -241,7 +323,7 @@ function CartCheckoutContent() {
       )}
 
       {/* Cart Items List */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden mb-5">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden mb-5">
         <div className="border-b border-slate-100 px-4 py-3 bg-slate-50/50">
           <h2 className="font-bold text-slate-900 text-sm">Order Items ({items.length})</h2>
         </div>
@@ -310,7 +392,7 @@ function CartCheckoutContent() {
                   </button>
                 </div>
 
-                <span className="w-20 text-right font-extrabold text-slate-900 text-sm">
+                <span className="w-20 text-right font-semibold tabular-nums text-slate-900 text-sm">
                   ₹{(item.itemTotalMinor / 100).toFixed(2)}
                 </span>
               </div>
@@ -320,7 +402,7 @@ function CartCheckoutContent() {
       </div>
 
       {/* Customer Optional Contact Info */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs mb-5">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs mb-5">
         <h3 className="font-bold text-slate-900 text-sm mb-3">Customer Details (Optional)</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -346,8 +428,118 @@ function CartCheckoutContent() {
         </div>
       </div>
 
+      {/* Offers & Promo Code */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs mb-5">
+        <div className="flex items-center gap-2 mb-3">
+          <Tag className="h-4 w-4 text-orange-600" />
+          <h3 className="font-bold text-slate-900 text-sm">Offers &amp; Promo Code</h3>
+        </div>
+
+        {appliedOffer ? (
+          <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-emerald-800">
+                  {appliedOffer.name}
+                </span>
+                {appliedOffer.code && (
+                  <span className="rounded bg-emerald-200/70 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-900">
+                    {appliedOffer.code}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] font-medium text-emerald-700 mt-0.5">
+                You save ₹{(discountMinor / 100).toFixed(2)} on this order
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAppliedOffer(null);
+                setDiscountMinor(0);
+                setOfferFeedback(null);
+              }}
+              aria-label="Remove applied offer"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+            >
+              <X className="h-3.5 w-3.5" />
+              Remove
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={promoCodeInput}
+                onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                placeholder="Enter promo code (e.g. FLAT20)"
+                className="flex-1 rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs uppercase placeholder:normal-case placeholder:font-sans placeholder:text-slate-400 focus:border-orange-500 focus:outline-hidden"
+              />
+              <button
+                type="button"
+                disabled={validatingOffer || !promoCodeInput.trim()}
+                onClick={() => validateAndApplyOffer({ offerCode: promoCodeInput.trim() })}
+                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+              >
+                {validatingOffer ? 'Checking...' : 'Apply'}
+              </button>
+            </div>
+
+            {offerFeedback && (
+              <p className="text-xs font-medium text-rose-600">{offerFeedback}</p>
+            )}
+
+            {availableOffers.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <p className="text-[11px] font-medium text-slate-500">
+                  Available offers
+                </p>
+                <div className="space-y-2">
+                  {availableOffers.map((offer) => (
+                    <div
+                      key={offer.id}
+                      className="flex items-center justify-between rounded-xl border border-orange-100 bg-orange-50/40 px-3 py-2"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-slate-900">
+                            {offer.name}
+                          </span>
+                          {offer.code && (
+                            <span className="rounded bg-orange-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-orange-700">
+                              {offer.code}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          {offer.offerType === 'PERCENTAGE'
+                            ? `${offer.discountValue}% off`
+                            : `₹${(offer.discountValue / 100).toFixed(0)} off`}
+                          {offer.minOrderMinor > 0
+                            ? ` • Min order ₹${(offer.minOrderMinor / 100).toFixed(0)}`
+                            : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={validatingOffer}
+                        onClick={() => validateAndApplyOffer({ offerId: offer.id })}
+                        className="rounded-lg bg-orange-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-orange-700 disabled:opacity-50"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Bill Summary */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs mb-6">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs mb-6">
         <h3 className="font-bold text-slate-900 text-sm mb-3">Bill Breakdown</h3>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between text-slate-600">
@@ -362,13 +554,21 @@ function CartCheckoutContent() {
             </span>
             <span className="font-semibold text-slate-900">₹{(taxMinor / 100).toFixed(2)}</span>
           </div>
+          {discountMinor > 0 && (
+            <div className="flex justify-between text-emerald-700">
+              <span>
+                Offer Discount{appliedOffer?.code ? ` (${appliedOffer.code})` : ''}
+              </span>
+              <span className="font-bold">-₹{(discountMinor / 100).toFixed(2)}</span>
+            </div>
+          )}
           <div className="border-t border-slate-200 pt-3 flex justify-between items-baseline">
             <div>
-              <span className="font-extrabold text-slate-900 text-base">Total Amount</span>
+              <span className="font-semibold text-slate-900 text-base">Total amount</span>
               <p className="text-[11px] text-slate-500">Pay at table after dining</p>
             </div>
-            <span className="font-extrabold text-orange-600 text-xl">
-              ₹{(totalMinor / 100).toFixed(2)}
+            <span className="font-semibold tabular-nums text-[#C84B1F] text-xl">
+              ₹{(finalTotalMinor / 100).toFixed(2)}
             </span>
           </div>
         </div>
@@ -386,7 +586,7 @@ function CartCheckoutContent() {
         type="button"
         disabled={isSubmitting}
         onClick={handlePlaceOrder}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-600 py-4 font-bold text-white shadow-xl shadow-orange-600/20 transition hover:bg-orange-700 active:scale-[0.99] disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C84B1F] py-3.5 font-semibold text-white transition-colors hover:bg-[#AC3D16] active:scale-[0.99] disabled:opacity-50"
       >
         {isSubmitting ? (
           <>
@@ -396,7 +596,7 @@ function CartCheckoutContent() {
         ) : (
           <>
             <CheckCircle2 className="h-5 w-5" />
-            <span>Confirm & Send to Kitchen • ₹{(totalMinor / 100).toFixed(2)}</span>
+            <span>Confirm & Send to Kitchen • ₹{(finalTotalMinor / 100).toFixed(2)}</span>
           </>
         )}
       </button>

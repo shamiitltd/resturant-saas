@@ -169,14 +169,14 @@ export default function OrderTrackingPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-4 pb-20">
       {/* Table & Order Header */}
-      <div className="rounded-2xl border border-orange-100 bg-white p-5 shadow-xs mb-5">
+      <div className="rounded-xl border border-orange-100 bg-white p-5 shadow-xs mb-5">
         <div className="flex items-center justify-between">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-orange-600 uppercase tracking-wider">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#C84B1F]">
               <ChefHat className="h-4 w-4" />
               <span>Live Kitchen Tracker</span>
             </div>
-            <h1 className="font-extrabold text-slate-900 text-xl mt-0.5">
+            <h1 className="font-semibold text-slate-900 text-xl mt-0.5">
               Order #{order.orderNumber}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -185,7 +185,7 @@ export default function OrderTrackingPage() {
           </div>
 
           <div className="text-right">
-            <span className="inline-flex items-center rounded-full bg-orange-100 px-3 py-1 font-extrabold text-orange-800 text-xs">
+            <span className="inline-flex items-center rounded-md bg-orange-50 px-2.5 py-1 font-mono font-semibold text-[#C84B1F] text-xs">
               {order.status}
             </span>
             <p className="text-[10px] text-slate-400 mt-1">
@@ -202,7 +202,7 @@ export default function OrderTrackingPage() {
             </div>
             <div>
               <span className="block font-bold text-orange-950 text-xs">Estimated Prep Time</span>
-              <span className="block font-extrabold text-orange-800 text-sm">
+              <span className="block font-semibold text-orange-800 text-sm">
                 ~{order.chefEtaMinutes} minutes until ready
               </span>
             </div>
@@ -229,14 +229,14 @@ export default function OrderTrackingPage() {
       </div>
 
       {/* Visual Status Stepper */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs mb-5">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs mb-5">
         <h2 className="font-bold text-slate-900 text-sm mb-4">Kitchen Progress</h2>
 
         <div className="relative">
           {/* Progress bar line */}
           <div className="absolute left-4 top-4 bottom-4 w-0.5 bg-slate-200" />
           <div
-            className="absolute left-4 top-4 w-0.5 bg-orange-600 transition-all duration-500"
+            className="absolute left-4 top-4 w-0.5 bg-[#C84B1F] transition-[height] duration-500"
             style={{
               height: `${(Math.min(currentStep, STATUS_STEPS.length - 1) / (STATUS_STEPS.length - 1)) * 100}%`,
             }}
@@ -288,10 +288,10 @@ export default function OrderTrackingPage() {
       </div>
 
       {/* Ordered Items Summary */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden mb-5">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden mb-5">
         <div className="border-b border-slate-100 px-4 py-3 bg-slate-50/50 flex justify-between items-center">
           <h2 className="font-bold text-slate-900 text-sm">Items in this Order</h2>
-          <span className="text-xs font-extrabold text-slate-900">
+          <span className="text-xs font-semibold text-slate-900">
             ₹{(order.totalMinor / 100).toFixed(2)}
           </span>
         </div>
@@ -332,7 +332,7 @@ export default function OrderTrackingPage() {
 
       {/* ADR-003 Consolidated Session Orders (Multiple orders per table) */}
       {sessionSummary && sessionSummary.orders.length > 1 && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 shadow-xs mb-5">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 shadow-xs mb-5">
           <div className="flex items-center gap-2 mb-2">
             <Receipt className="h-4 w-4 text-amber-700" />
             <h3 className="font-bold text-amber-950 text-sm">Consolidated Table Session</h3>
@@ -354,7 +354,7 @@ export default function OrderTrackingPage() {
               </div>
             ))}
 
-            <div className="flex justify-between items-baseline pt-2 font-extrabold text-sm text-amber-950">
+            <div className="flex justify-between items-baseline pt-2 font-semibold text-sm text-amber-950">
               <span>Consolidated Session Bill</span>
               <span className="text-base text-amber-900">
                 ₹{(sessionSummary.consolidatedTotalMinor / 100).toFixed(2)}
@@ -366,10 +366,10 @@ export default function OrderTrackingPage() {
 
       {/* Phase E: Consolidated Bill & Direct Restaurant UPI Payment (FR-PAY-02, FR-PAY-05) */}
       {billSummary && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs mb-5 space-y-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs mb-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-50 text-[#DE5803]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-50 text-[#C84B1F]">
                 <QrCode className="h-4 w-4" />
               </div>
               <div>
@@ -410,9 +410,9 @@ export default function OrderTrackingPage() {
               </span>
               <span className="font-semibold">₹{(billSummary.taxMinor / 100).toFixed(2)}</span>
             </div>
-            <div className="flex justify-between items-baseline border-t border-slate-200 pt-2 font-extrabold text-sm text-slate-900">
+            <div className="flex justify-between items-baseline border-t border-slate-200 pt-2 font-semibold text-sm text-slate-900">
               <span>Total Payable to Restaurant</span>
-              <span className="text-base text-[#DE5803]">
+              <span className="text-base text-[#C84B1F]">
                 ₹{(billSummary.totalMinor / 100).toFixed(2)}
               </span>
             </div>
@@ -513,12 +513,12 @@ export default function OrderTrackingPage() {
                     placeholder="e.g. 423116789045"
                     minLength={4}
                     maxLength={64}
-                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#DE5803] focus:outline-none"
+                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#C84B1F] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={submittingRef || upiRefInput.trim().length < 4}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#DE5803] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#c54d02] disabled:opacity-50 transition"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#c54d02] disabled:opacity-50 transition"
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>{submittingRef ? 'Sending...' : 'Notify Staff'}</span>
@@ -534,7 +534,7 @@ export default function OrderTrackingPage() {
       <div className="flex flex-col sm:flex-row gap-3">
         <Link
           href={`/${tenantSlug}/menu`}
-          className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-orange-600 py-3.5 font-bold text-white shadow-md shadow-orange-200 transition hover:bg-orange-700"
+          className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-[#C84B1F] py-3.5 font-semibold text-white transition-colors hover:bg-[#AC3D16]"
         >
           <PlusCircle className="h-4 w-4" />
           <span>Add More Dishes to Table</span>

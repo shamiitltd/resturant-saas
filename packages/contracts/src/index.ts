@@ -4,3 +4,7 @@ export * from './menu.dto.js';
 export * from './order.dto.js';
 export * from './staff.dto.js';
 export * from './billing.dto.js';
+export * from './table.dto.js';
+export * from './offer.dto.js';
+export * from './platform.dto.js';
+export * from './notification.dto.js';

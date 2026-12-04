@@ -43,6 +43,8 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api';
+import { CustomSelect } from '@/components/CustomSelect';
+import { StatTile, SegmentedTabs } from '@/components/ui';
 import type {
   MenuCategoryDto,
   MenuItemDto,
@@ -971,7 +973,7 @@ export default function OwnerMenuPage() {
       {/* Toast Notification */}
       {notification && (
         <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-bold shadow-2xl animate-fade-in text-white ${
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-semibold shadow-lg text-white ${
             notification.type === 'error'
               ? 'bg-red-600'
               : notification.type === 'info'
@@ -989,19 +991,14 @@ export default function OwnerMenuPage() {
       )}
 
       {/* 1. Header Section */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#FF4E00] border border-orange-100 shadow-xs">
-            <BookOpen className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Menu Management
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Create, update and manage your dynamic menu, modifiers, combos and multi-outlet availability.
-            </p>
-          </div>
+      <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-4 border-b border-[#E5E1D8] pb-4">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#161513]">
+            Menu Management
+          </h1>
+          <p className="mt-0.5 text-xs text-[#7A756D]">
+            Create and manage dishes, categories, modifiers, combos, and outlet availability.
+          </p>
         </div>
 
         {/* Action Buttons on Right */}
@@ -1010,7 +1007,7 @@ export default function OwnerMenuPage() {
             type="button"
             onClick={() => showNotification('Menu exported as CSV / JSON')}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-[#E5E1D8] bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition"
           >
             <Download className="h-4 w-4 text-slate-500" />
             <span>Export Menu</span>
@@ -1019,7 +1016,7 @@ export default function OwnerMenuPage() {
             type="button"
             onClick={handleStartCreate}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl bg-[#FF4E00] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl bg-[#C84B1F] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
           >
             <Plus className="h-4 w-4" />
             <span>Add Menu Item</span>
@@ -1027,113 +1024,49 @@ export default function OwnerMenuPage() {
         </div>
       </div>
 
-      {/* 2. Sub-Navigation Tabs matching 03-menu-management.png */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs font-bold border-b border-slate-200/80">
-        {[
-          { id: 'items', label: 'Menu Items', count: items.length },
-          { id: 'categories', label: 'Categories', count: categories.length },
-          { id: 'variants', label: 'Variants & Add-ons', count: totalVariantsCount },
-          { id: 'combos', label: 'Combos & Meals', count: combos.length },
-          { id: 'rules', label: 'Availability Rules', count: rules.length },
-          { id: 'sync', label: 'Outlet Menu Sync', count: outlets.length },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id as ActiveMenuTab)}
-            suppressHydrationWarning
-            className={`whitespace-nowrap rounded-xl px-4 py-2.5 transition flex items-center gap-2 ${
-              activeTab === tab.id
-                ? 'bg-[#FF4E00] text-white shadow-xs'
-                : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <span>{tab.label}</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                activeTab === tab.id
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              {tab.count}
-            </span>
-          </button>
-        ))}
-      </div>
+      {/* 2. Sub-Navigation Tabs */}
+      <SegmentedTabs
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { key: 'items', label: 'Menu Items', count: items.length },
+          { key: 'categories', label: 'Categories', count: categories.length },
+          { key: 'variants', label: 'Variants & Add-ons', count: totalVariantsCount },
+          { key: 'combos', label: 'Combos & Meals', count: combos.length },
+          { key: 'rules', label: 'Availability Rules', count: rules.length },
+          { key: 'sync', label: 'Outlet Sync', count: outlets.length },
+        ]}
+      />
 
       {/* 3. Top Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div
-          onClick={() => setActiveTab('items')}
-          className="rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex items-center gap-3 cursor-pointer hover:border-orange-300 transition"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FF4E00] border border-orange-100">
-            <UtensilsCrossed className="h-5 w-5" />
-          </div>
+        <button type="button" onClick={() => setActiveTab('items')} className="text-left">
+          <StatTile label="Total Items" value={items.length} />
+        </button>
+        <button type="button" onClick={() => setActiveTab('categories')} className="text-left">
+          <StatTile label="Categories" value={categories.length} />
+        </button>
+        <button type="button" onClick={() => setActiveTab('variants')} className="text-left">
+          <StatTile label="Variants" value={totalVariantsCount} />
+        </button>
+        <button type="button" onClick={() => setActiveTab('combos')} className="text-left">
+          <StatTile label="Combos" value={combos.length} />
+        </button>
+        <div className="col-span-2 sm:col-span-1 rounded-xl border border-[#E5E1D8] bg-white p-4 flex items-center justify-between gap-2">
           <div>
-            <p className="text-lg font-black text-slate-900 leading-none">{items.length}</p>
-            <span className="text-xs text-slate-500 font-medium mt-0.5 block">Total Items</span>
-          </div>
-        </div>
-
-        <div
-          onClick={() => setActiveTab('categories')}
-          className="rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex items-center gap-3 cursor-pointer hover:border-amber-300 transition"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-            <Layers className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">{categories.length}</p>
-            <span className="text-xs text-slate-500 font-medium mt-0.5 block">Categories</span>
-          </div>
-        </div>
-
-        <div
-          onClick={() => setActiveTab('variants')}
-          className="rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex items-center gap-3 cursor-pointer hover:border-orange-300 transition"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 border border-orange-100">
-            <SlidersHorizontal className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">{totalVariantsCount}</p>
-            <span className="text-xs text-slate-500 font-medium mt-0.5 block">Variants</span>
-          </div>
-        </div>
-
-        <div
-          onClick={() => setActiveTab('combos')}
-          className="rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex items-center gap-3 cursor-pointer hover:border-amber-300 transition"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-            <ShoppingBag className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">{combos.length}</p>
-            <span className="text-xs text-slate-500 font-medium mt-0.5 block">Combos</span>
-          </div>
-        </div>
-
-        <div className="col-span-2 sm:col-span-1 rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-              <RefreshCw className={`h-5 w-5 ${isSyncingAll ? 'animate-spin' : ''}`} />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-900 leading-none">All Outlets Synced</p>
-              <span className="text-[10px] text-slate-400 mt-1 block">{lastGlobalSyncTime}</span>
-            </div>
+            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#7A756D]">
+              Outlet Sync
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#161513]">{lastGlobalSyncTime}</p>
           </div>
           <button
             type="button"
             disabled={isSyncingAll}
             onClick={handleSyncAllOutlets}
             suppressHydrationWarning
-            className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-2.5 text-xs font-medium text-[#161513] hover:bg-[#EFECE6] transition disabled:opacity-50"
           >
-            <RefreshCw className={`h-3 w-3 text-orange-600 ${isSyncingAll ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3 w-3 text-[#C84B1F] ${isSyncingAll ? 'animate-spin' : ''}`} />
             <span>Sync</span>
           </button>
         </div>
@@ -1145,9 +1078,9 @@ export default function OwnerMenuPage() {
       {activeTab === 'items' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Column: Categories List */}
-          <div className="lg:col-span-3 rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs space-y-3">
+          <div className="lg:col-span-3 rounded-xl bg-white p-4 border border-[#E5E1D8]/80 shadow-sm space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+              <h2 className="text-xs font-semibold text-slate-900 uppercase tracking-normal">
                 Categories ({categories.length})
               </h2>
               <button
@@ -1168,7 +1101,7 @@ export default function OwnerMenuPage() {
                 suppressHydrationWarning
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition text-left ${
                   selectedCategoryId === 'all'
-                    ? 'bg-[#FF4E00] text-white shadow-xs'
+                    ? 'bg-[#C84B1F] text-white shadow-sm'
                     : 'text-slate-700 hover:bg-slate-50'
                 }`}
               >
@@ -1194,14 +1127,14 @@ export default function OwnerMenuPage() {
                     onClick={() => setSelectedCategoryId(cat.id)}
                     className={`group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                       isSelected
-                        ? 'bg-orange-50 border border-orange-200 text-orange-900 shadow-xs'
+                        ? 'bg-orange-50 border border-orange-200 text-orange-900 shadow-sm'
                         : 'text-slate-700 hover:bg-slate-50 border border-transparent'
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">
                       <span
                         className={`h-2 w-2 rounded-full shrink-0 ${
-                          isSelected ? 'bg-[#FF4E00]' : 'bg-slate-300'
+                          isSelected ? 'bg-[#C84B1F]' : 'bg-slate-300'
                         }`}
                       />
                       <span className="truncate">{cat.name}</span>
@@ -1237,7 +1170,7 @@ export default function OwnerMenuPage() {
 
           {/* Middle Column: Items Table */}
           <div
-            className={`rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-4 ${
+            className={`rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-4 ${
               drawerOpen ? 'lg:col-span-5' : 'lg:col-span-9'
             }`}
           >
@@ -1261,21 +1194,24 @@ export default function OwnerMenuPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     suppressHydrationWarning
-                    className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 w-40 sm:w-48"
+                    className="pl-8 pr-3 py-1.5 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 w-40 sm:w-48"
                   />
                 </div>
 
-                <select
-                  aria-label="Filter by availability"
-                  value={availabilityFilter}
-                  onChange={(e) => setAvailabilityFilter(e.target.value as any)}
-                  suppressHydrationWarning
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
-                >
-                  <option value="all">All Availability</option>
-                  <option value="available">Available Only</option>
-                  <option value="unavailable">Sold Out (86-ed)</option>
-                </select>
+                <div className="w-44">
+                  <CustomSelect
+                    ariaLabel="Filter by availability"
+                    variant="ember"
+                    size="sm"
+                    value={availabilityFilter}
+                    onChange={(val) => setAvailabilityFilter(val as 'all' | 'available' | 'unavailable')}
+                    options={[
+                      { value: 'all', label: 'All Availability' },
+                      { value: 'available', label: 'Available Only' },
+                      { value: 'unavailable', label: 'Sold Out (86-ed)' },
+                    ]}
+                  />
+                </div>
               </div>
             </div>
 
@@ -1283,7 +1219,7 @@ export default function OwnerMenuPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  <tr className="border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-normal">
                     <th className="pb-3 w-8">
                       <input
                         type="checkbox"
@@ -1324,7 +1260,7 @@ export default function OwnerMenuPage() {
                               setSelectedCategoryId('all');
                               setAvailabilityFilter('all');
                             }}
-                            className="mt-3 px-3 py-1.5 rounded-lg bg-orange-50 border border-orange-200 text-xs font-bold text-[#FF4E00] hover:bg-orange-100 transition"
+                            className="mt-3 px-3 py-1.5 rounded-lg bg-orange-50 border border-orange-200 text-xs font-bold text-[#C84B1F] hover:bg-orange-100 transition"
                           >
                             Reset Category &amp; Filters
                           </button>
@@ -1368,7 +1304,7 @@ export default function OwnerMenuPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 text-right font-extrabold text-slate-900">
+                          <td className="py-3 text-right font-semibold text-slate-900">
                             ₹{Math.round(item.basePriceMinor / 100)}
                           </td>
                           <td className="py-3 text-center" onClick={(e) => e.stopPropagation()}>
@@ -1377,7 +1313,7 @@ export default function OwnerMenuPage() {
                               type="button"
                               onClick={(e) => handleToggleAvailability(item.id, e)}
                               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                item.isAvailable ? 'bg-[#FF4E00]' : 'bg-slate-300'
+                                item.isAvailable ? 'bg-[#C84B1F]' : 'bg-slate-300'
                               }`}
                             >
                               <span
@@ -1391,7 +1327,7 @@ export default function OwnerMenuPage() {
                             <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
                               <span title="Dine-In" className="px-1 rounded-sm bg-slate-100">D</span>
                               <span title="Takeaway" className="px-1 rounded-sm bg-slate-100">T</span>
-                              <span title="Online QR" className="px-1 rounded-sm bg-orange-100 text-[#FF4E00]">QR</span>
+                              <span title="Online QR" className="px-1 rounded-sm bg-orange-100 text-[#C84B1F]">QR</span>
                               <span title="Zomato" className="px-1 rounded-sm bg-red-100 text-red-600">Z</span>
                               <span title="Swiggy" className="px-1 rounded-sm bg-purple-100 text-purple-600">S</span>
                             </div>
@@ -1432,16 +1368,16 @@ export default function OwnerMenuPage() {
                   : `Showing 1 – ${filteredItems.length} of ${filteredItems.length} items`}
               </span>
               <div className="flex items-center gap-1 font-bold">
-                <span className="px-2.5 py-1 rounded-lg bg-[#FF4E00] text-white">1</span>
+                <span className="px-2.5 py-1 rounded-lg bg-[#C84B1F] text-white">1</span>
               </div>
             </div>
           </div>
 
           {/* Right Column: Edit / Add Menu Item Form Drawer */}
           {drawerOpen && (
-            <div className="lg:col-span-4 rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-4">
+            <div className="lg:col-span-4 rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 className="text-sm font-extrabold text-slate-900">
+                <h3 className="text-sm font-semibold text-slate-900">
                   {isCreatingNew ? 'Add Menu Item' : 'Edit Menu Item'}
                 </h3>
                 <button
@@ -1470,22 +1406,21 @@ export default function OwnerMenuPage() {
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder="e.g. Paneer Tikka"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Category *</label>
-                    <select
+                    <CustomSelect
+                      ariaLabel="Category"
+                      variant="ember"
+                      size="sm"
                       value={formCategory}
-                      onChange={(e) => setFormCategory(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none cursor-pointer"
-                    >
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setFormCategory(val)}
+                      options={categories.map((c) => ({ value: c.id, label: c.name }))}
+                    />
                   </div>
 
                   <div>
@@ -1530,7 +1465,7 @@ export default function OwnerMenuPage() {
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
                     placeholder="Describe ingredients, cooking style, or serving notes..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                   />
                 </div>
 
@@ -1541,7 +1476,7 @@ export default function OwnerMenuPage() {
                       type="number"
                       value={formPrice}
                       onChange={(e) => setFormPrice(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                      className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                     />
                   </div>
 
@@ -1551,26 +1486,29 @@ export default function OwnerMenuPage() {
                       type="number"
                       value={formPrepTime}
                       onChange={(e) => setFormPrepTime(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                      className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                     />
                   </div>
 
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Spice Level</label>
-                    <select
+                    <CustomSelect
+                      ariaLabel="Spice Level"
+                      variant="ember"
+                      size="sm"
                       value={formSpice}
-                      onChange={(e) => setFormSpice(e.target.value as any)}
-                      className="w-full px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none"
-                    >
-                      <option value="Mild">Mild</option>
-                      <option value="Medium">Medium</option>
-                      <option value="Spicy">Spicy</option>
-                    </select>
+                      onChange={(val) => setFormSpice(val as 'Mild' | 'Medium' | 'Spicy')}
+                      options={[
+                        { value: 'Mild', label: 'Mild' },
+                        { value: 'Medium', label: 'Medium' },
+                        { value: 'Spicy', label: 'Spicy' },
+                      ]}
+                    />
                   </div>
                 </div>
 
                 {/* Availability Switch */}
-                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-[#E5E1D8]/80">
                   <div>
                     <p className="font-bold text-slate-900">Item Availability</p>
                     <span className="text-[10px] text-slate-400">Toggle off to mark Sold Out (86-ed)</span>
@@ -1579,7 +1517,7 @@ export default function OwnerMenuPage() {
                     type="button"
                     onClick={() => setFormAvailable(!formAvailable)}
                     className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                      formAvailable ? 'bg-[#FF4E00]' : 'bg-slate-300'
+                      formAvailable ? 'bg-[#C84B1F]' : 'bg-slate-300'
                     }`}
                   >
                     <span
@@ -1615,7 +1553,7 @@ export default function OwnerMenuPage() {
                           className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
                             isChecked
                               ? 'bg-orange-50 border-orange-200 text-orange-800'
-                              : 'bg-white border-slate-200 text-slate-400'
+                              : 'bg-white border-[#E5E1D8] text-slate-400'
                           }`}
                         >
                           {isChecked && '✓ '}
@@ -1632,14 +1570,14 @@ export default function OwnerMenuPage() {
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2 rounded-xl border border-[#E5E1D8] text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   Discard
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveItem}
-                  className="flex-1 px-4 py-2 rounded-xl bg-[#FF4E00] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition text-center"
+                  className="flex-1 px-4 py-2 rounded-xl bg-[#C84B1F] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition text-center"
                 >
                   Save Changes
                 </button>
@@ -1656,7 +1594,7 @@ export default function OwnerMenuPage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">
+              <h2 className="text-base font-semibold text-slate-900">
                 Menu Categories ({categories.length})
               </h2>
               <p className="text-xs text-slate-500">
@@ -1666,7 +1604,7 @@ export default function OwnerMenuPage() {
             <button
               type="button"
               onClick={handleOpenAddCategory}
-              className="flex items-center gap-1.5 rounded-xl bg-[#FF4E00] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+              className="flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
             >
               <Plus className="h-4 w-4" />
               <span>Add Category</span>
@@ -1679,21 +1617,21 @@ export default function OwnerMenuPage() {
               return (
                 <div
                   key={cat.id}
-                  className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4 hover:border-orange-200 transition"
+                  className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm flex flex-col justify-between space-y-4 hover:border-orange-200 transition"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FF4E00] font-black text-sm">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#C84B1F] font-semibold text-sm">
                         {idx + 1}
                       </div>
                       <div>
-                        <h3 className="font-extrabold text-slate-900 text-sm leading-tight">{cat.name}</h3>
+                        <h3 className="font-semibold text-slate-900 text-sm leading-tight">{cat.name}</h3>
                         <span className="text-[10px] text-slate-400 font-medium">slug: /{cat.slug}</span>
                       </div>
                     </div>
 
                     <span
-                      className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                      className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${
                         cat.isActive ?? true
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-slate-100 text-slate-500'
@@ -1717,7 +1655,7 @@ export default function OwnerMenuPage() {
                       <button
                         type="button"
                         onClick={() => handleOpenEditCategory(cat)}
-                        className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition"
+                        className="p-1.5 rounded-lg border border-[#E5E1D8] text-slate-600 hover:bg-slate-50 transition"
                         title="Edit category"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
@@ -1725,7 +1663,7 @@ export default function OwnerMenuPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteCategory(cat.id)}
-                        className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-red-600 hover:bg-red-50 transition"
+                        className="p-1.5 rounded-lg border border-[#E5E1D8] text-slate-600 hover:text-red-600 hover:bg-red-50 transition"
                         title="Delete category"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1746,7 +1684,7 @@ export default function OwnerMenuPage() {
         <div className="space-y-5">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">
+              <h2 className="text-base font-semibold text-slate-900">
                 Modifier Groups &amp; Variants ({modifierGroups.length})
               </h2>
               <p className="text-xs text-slate-500">
@@ -1762,7 +1700,7 @@ export default function OwnerMenuPage() {
                 setModGroupRequired(false);
                 setModGroupModalOpen(true);
               }}
-              className="flex items-center gap-1.5 rounded-xl bg-[#FF4E00] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+              className="flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
             >
               <Plus className="h-4 w-4" />
               <span>Create Modifier Group</span>
@@ -1770,7 +1708,7 @@ export default function OwnerMenuPage() {
           </div>
 
           {modifierGroups.length === 0 ? (
-            <div className="rounded-2xl bg-white p-12 text-center border border-slate-200/80 shadow-xs">
+            <div className="rounded-xl bg-white p-12 text-center border border-[#E5E1D8]/80 shadow-sm">
               <SlidersHorizontal className="h-10 w-10 mx-auto text-slate-300 mb-2" />
               <p className="font-bold text-sm text-slate-800">No modifier groups created yet</p>
               <p className="text-xs text-slate-400 mt-1 mb-4">
@@ -1779,7 +1717,7 @@ export default function OwnerMenuPage() {
               <button
                 type="button"
                 onClick={() => setModGroupModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF4E00] px-4 py-2 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-4 py-2 text-xs font-bold text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Create First Modifier Group</span>
@@ -1790,18 +1728,18 @@ export default function OwnerMenuPage() {
               {modifierGroups.map((group) => (
                 <div
                   key={group.id}
-                  className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-4"
+                  className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FF4E00] border border-orange-100">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#C84B1F] border border-orange-100">
                         <SlidersHorizontal className="h-5 w-5" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="font-extrabold text-slate-900 text-sm">{group.name}</h3>
+                          <h3 className="font-semibold text-slate-900 text-sm">{group.name}</h3>
                           <span
-                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                               group.isRequired
                                 ? 'bg-amber-100 text-amber-800'
                                 : 'bg-slate-100 text-slate-600'
@@ -1833,7 +1771,7 @@ export default function OwnerMenuPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteModifierGroup(group.id)}
-                        className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                        className="p-2 rounded-xl border border-[#E5E1D8] text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
                         title="Delete Group"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1851,7 +1789,7 @@ export default function OwnerMenuPage() {
                         >
                           <div>
                             <p className="font-bold text-slate-900">{opt.name}</p>
-                            <span className="text-[11px] font-extrabold text-orange-600">
+                            <span className="text-[11px] font-semibold text-orange-600">
                               {opt.priceMinor > 0 ? `+₹${Math.round(opt.priceMinor / 100)}` : 'Free'}
                             </span>
                           </div>
@@ -1897,7 +1835,7 @@ export default function OwnerMenuPage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">
+              <h2 className="text-base font-semibold text-slate-900">
                 Combos &amp; Value Meals ({combos.length})
               </h2>
               <p className="text-xs text-slate-500">
@@ -1913,7 +1851,7 @@ export default function OwnerMenuPage() {
                 setComboFormPrice('499');
                 setComboModalOpen(true);
               }}
-              className="flex items-center gap-1.5 rounded-xl bg-[#FF4E00] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+              className="flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
             >
               <Plus className="h-4 w-4" />
               <span>Create Combo Meal</span>
@@ -1921,7 +1859,7 @@ export default function OwnerMenuPage() {
           </div>
 
           {combos.length === 0 ? (
-            <div className="rounded-2xl bg-white p-12 text-center border border-slate-200/80 shadow-xs">
+            <div className="rounded-xl bg-white p-12 text-center border border-[#E5E1D8]/80 shadow-sm">
               <ShoppingBag className="h-10 w-10 mx-auto text-slate-300 mb-2" />
               <p className="font-bold text-sm text-slate-800">No combo meals created yet</p>
               <p className="text-xs text-slate-400 mt-1 mb-4">
@@ -1936,7 +1874,7 @@ export default function OwnerMenuPage() {
                   setComboFormPrice('499');
                   setComboModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF4E00] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Create First Combo Meal</span>
@@ -1956,15 +1894,15 @@ export default function OwnerMenuPage() {
               return (
                 <div
                   key={combo.id}
-                  className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-4 hover:border-orange-200 transition flex flex-col justify-between"
+                  className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-4 hover:border-orange-200 transition flex flex-col justify-between"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-orange-100 text-[#FF4E00] uppercase tracking-wider mb-1 inline-block">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-orange-100 text-[#C84B1F] uppercase tracking-normal mb-1 inline-block">
                           Value Meal
                         </span>
-                        <h3 className="text-base font-extrabold text-slate-900">{combo.name}</h3>
+                        <h3 className="text-base font-semibold text-slate-900">{combo.name}</h3>
                       </div>
                       <button
                         type="button"
@@ -1988,7 +1926,7 @@ export default function OwnerMenuPage() {
                         {includedItems.map((dish) => (
                           <span
                             key={dish.id}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-[#E5E1D8] text-xs font-semibold text-slate-800"
                           >
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
@@ -2009,7 +1947,7 @@ export default function OwnerMenuPage() {
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-lg font-black text-slate-900">₹{comboPrice}</span>
+                        <span className="text-lg font-semibold text-slate-900">₹{comboPrice}</span>
                         {individualSum > comboPrice && (
                           <span className="text-xs line-through text-slate-400">₹{individualSum}</span>
                         )}
@@ -2025,7 +1963,7 @@ export default function OwnerMenuPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteCombo(combo.id)}
-                        className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                        className="p-2 rounded-xl border border-[#E5E1D8] text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
                         title="Delete Combo"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -2047,7 +1985,7 @@ export default function OwnerMenuPage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">
+              <h2 className="text-base font-semibold text-slate-900">
                 Availability &amp; Dayparting Rules ({rules.length})
               </h2>
               <p className="text-xs text-slate-500">
@@ -2064,7 +2002,7 @@ export default function OwnerMenuPage() {
                 setRuleFormCategory('all');
                 setRuleModalOpen(true);
               }}
-              className="flex items-center gap-1.5 rounded-xl bg-[#FF4E00] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+              className="flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
             >
               <Plus className="h-4 w-4" />
               <span>Add Availability Rule</span>
@@ -2072,7 +2010,7 @@ export default function OwnerMenuPage() {
           </div>
 
           {rules.length === 0 ? (
-            <div className="rounded-2xl bg-white p-12 text-center border border-slate-200/80 shadow-xs">
+            <div className="rounded-xl bg-white p-12 text-center border border-[#E5E1D8]/80 shadow-sm">
               <Clock className="h-10 w-10 mx-auto text-slate-300 mb-2" />
               <p className="font-bold text-sm text-slate-800">No availability schedules created yet</p>
               <p className="text-xs text-slate-400 mt-1 mb-4">
@@ -2088,7 +2026,7 @@ export default function OwnerMenuPage() {
                   setRuleFormCategory('all');
                   setRuleModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF4E00] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add First Schedule Rule</span>
@@ -2104,17 +2042,17 @@ export default function OwnerMenuPage() {
                 return (
                   <div
                     key={rule.id}
-                    className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-start sm:items-center gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-[#FF4E00] border border-orange-100">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#C84B1F] border border-orange-100">
                         <Clock className="h-5 w-5" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="font-extrabold text-slate-900 text-sm">{rule.name}</h3>
+                          <h3 className="font-semibold text-slate-900 text-sm">{rule.name}</h3>
                           <span
-                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                               rule.isActive
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : 'bg-slate-100 text-slate-500'
@@ -2123,7 +2061,7 @@ export default function OwnerMenuPage() {
                             {rule.isActive ? 'Active' : 'Paused'}
                           </span>
                           {isToday && rule.isActive && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#FF4E00]">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#C84B1F]">
                               Runs Today
                             </span>
                           )}
@@ -2160,7 +2098,7 @@ export default function OwnerMenuPage() {
                         className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                           rule.isActive
                             ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                            : 'border-[#E5E1D8] bg-white text-slate-600 hover:bg-slate-50'
                         }`}
                       >
                         {rule.isActive ? 'Rule Enabled' : 'Rule Paused'}
@@ -2168,7 +2106,7 @@ export default function OwnerMenuPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteRule(rule.id)}
-                        className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                        className="p-2 rounded-xl border border-[#E5E1D8] text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
                         title="Delete Rule"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -2188,15 +2126,15 @@ export default function OwnerMenuPage() {
       {activeTab === 'sync' && (
         <div className="space-y-5">
           {/* Central Sync Banner */}
-          <div className="rounded-2xl bg-linear-to-r from-orange-500 to-[#FF4E00] p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-xl bg-linear-to-r from-orange-500 to-[#C84B1F] p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
                 <Store className="h-5 w-5 text-orange-200" />
-                <span className="text-xs font-bold uppercase tracking-wider text-orange-100">
+                <span className="text-xs font-bold uppercase tracking-normal text-orange-100">
                   Master Menu Version v2.4
                 </span>
               </div>
-              <h2 className="text-xl font-extrabold mt-1">Multi-Outlet Synchronization</h2>
+              <h2 className="text-xl font-semibold mt-1">Multi-Outlet Synchronization</h2>
               <p className="text-xs text-orange-100 mt-0.5">
                 Manage outlet-level availability, price overrides, and publish catalog updates across all {outlets.length} branches.
               </p>
@@ -2206,7 +2144,7 @@ export default function OwnerMenuPage() {
               type="button"
               disabled={isSyncingAll}
               onClick={handleSyncAllOutlets}
-              className="flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-[#FF4E00] shadow-sm hover:bg-orange-50 transition disabled:opacity-75"
+              className="flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-semibold text-[#C84B1F] shadow-sm hover:bg-orange-50 transition disabled:opacity-75"
             >
               <RefreshCw className={`h-4 w-4 ${isSyncingAll ? 'animate-spin' : ''}`} />
               <span>{isSyncingAll ? 'Broadcasting...' : 'Sync All Outlets Now'}</span>
@@ -2218,21 +2156,21 @@ export default function OwnerMenuPage() {
             {outlets.map((outlet) => (
               <div
                 key={outlet.id}
-                className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-4"
+                className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-4"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-[#FF4E00] border border-orange-100">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#C84B1F] border border-orange-100">
                       <Store className="h-5 w-5" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-slate-900 text-sm">{outlet.name}</h3>
+                        <h3 className="font-semibold text-slate-900 text-sm">{outlet.name}</h3>
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
                           {outlet.code}
                         </span>
                         <span
-                          className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                             outlet.status === 'ACTIVE'
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : 'bg-red-50 text-red-700 border border-red-200'
@@ -2254,7 +2192,7 @@ export default function OwnerMenuPage() {
                       onClick={() => handleToggleOutletStatus(outlet.id)}
                       className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                         outlet.status === 'ACTIVE'
-                          ? 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                          ? 'border-[#E5E1D8] text-slate-700 hover:bg-slate-50'
                           : 'border-emerald-300 bg-emerald-50 text-emerald-800'
                       }`}
                     >
@@ -2275,17 +2213,17 @@ export default function OwnerMenuPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                     <span className="text-[10px] font-bold text-slate-400 uppercase">Service Mode</span>
-                    <p className="font-extrabold text-slate-800 mt-0.5">{outlet.serviceMode.replace('_', ' ')}</p>
+                    <p className="font-semibold text-slate-800 mt-0.5">{outlet.serviceMode.replace('_', ' ')}</p>
                   </div>
 
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                     <span className="text-[10px] font-bold text-slate-400 uppercase">Pricing Tier</span>
-                    <p className="font-extrabold text-slate-800 mt-0.5">{outlet.priceAdjustment}</p>
+                    <p className="font-semibold text-slate-800 mt-0.5">{outlet.priceAdjustment}</p>
                   </div>
 
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                     <span className="text-[10px] font-bold text-slate-400 uppercase">Last Sync</span>
-                    <p className="font-extrabold text-emerald-700 mt-0.5">{outlet.lastSyncedAt}</p>
+                    <p className="font-semibold text-emerald-700 mt-0.5">{outlet.lastSyncedAt}</p>
                   </div>
                 </div>
 
@@ -2304,7 +2242,7 @@ export default function OwnerMenuPage() {
                           className={`flex items-center justify-between p-2.5 rounded-xl border text-xs cursor-pointer transition ${
                             isSoldOutAtBranch
                               ? 'bg-red-50 border-red-200 text-red-900'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                              : 'bg-white border-[#E5E1D8] text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           <div className="truncate mr-2">
@@ -2313,7 +2251,7 @@ export default function OwnerMenuPage() {
                           </div>
 
                           <span
-                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                               isSoldOutAtBranch
                                 ? 'bg-red-200 text-red-800'
                                 : 'bg-emerald-100 text-emerald-800'
@@ -2339,9 +2277,9 @@ export default function OwnerMenuPage() {
       {/* 1. Category Modal (Add / Edit) */}
       {categoryModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-lg space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-extrabold text-slate-900">
+              <h3 className="text-base font-semibold text-slate-900">
                 {editingCategory ? 'Edit Category' : 'Add New Category'}
               </h3>
               <button
@@ -2361,7 +2299,7 @@ export default function OwnerMenuPage() {
                   value={categoryFormName}
                   onChange={(e) => setCategoryFormName(e.target.value)}
                   placeholder="e.g. Tandoori Starters, Biryani, Desserts"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -2372,7 +2310,7 @@ export default function OwnerMenuPage() {
                   value={categoryFormDescription}
                   onChange={(e) => setCategoryFormDescription(e.target.value)}
                   placeholder="Optional section description for customer menu..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -2383,18 +2321,18 @@ export default function OwnerMenuPage() {
                     type="number"
                     value={categoryFormOrder}
                     onChange={(e) => setCategoryFormOrder(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                   />
                 </div>
 
                 <div className="flex flex-col justify-end">
-                  <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-[#E5E1D8]">
                     <span className="font-bold text-slate-700">Active</span>
                     <button
                       type="button"
                       onClick={() => setCategoryFormActive(!categoryFormActive)}
                       className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                        categoryFormActive ? 'bg-[#FF4E00]' : 'bg-slate-300'
+                        categoryFormActive ? 'bg-[#C84B1F]' : 'bg-slate-300'
                       }`}
                     >
                       <span
@@ -2412,14 +2350,14 @@ export default function OwnerMenuPage() {
               <button
                 type="button"
                 onClick={() => setCategoryModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="px-4 py-2 rounded-xl border border-[#E5E1D8] text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveCategory}
-                className="px-5 py-2 rounded-xl bg-[#FF4E00] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
+                className="px-5 py-2 rounded-xl bg-[#C84B1F] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
               >
                 {editingCategory ? 'Save Changes' : 'Create Category'}
               </button>
@@ -2431,9 +2369,9 @@ export default function OwnerMenuPage() {
       {/* 2. Modifier Group Modal */}
       {modGroupModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-lg space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-extrabold text-slate-900">Create Modifier Group</h3>
+              <h3 className="text-base font-semibold text-slate-900">Create Modifier Group</h3>
               <button
                 type="button"
                 onClick={() => setModGroupModalOpen(false)}
@@ -2451,7 +2389,7 @@ export default function OwnerMenuPage() {
                   value={modGroupName}
                   onChange={(e) => setModGroupName(e.target.value)}
                   placeholder="e.g. Spice Level, Size, Choice of Bread, Extra Dips"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -2462,7 +2400,7 @@ export default function OwnerMenuPage() {
                     type="number"
                     value={modGroupMin}
                     onChange={(e) => setModGroupMin(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-900"
                   />
                   <span className="text-[10px] text-slate-400">0 for optional</span>
                 </div>
@@ -2473,13 +2411,13 @@ export default function OwnerMenuPage() {
                     type="number"
                     value={modGroupMax}
                     onChange={(e) => setModGroupMax(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-900"
                   />
                   <span className="text-[10px] text-slate-400">1 for single radio</span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-[#E5E1D8]">
                 <div>
                   <p className="font-bold text-slate-900">Mandatory Selection</p>
                   <span className="text-[10px] text-slate-400">Customer must pick at least 1 option</span>
@@ -2488,7 +2426,7 @@ export default function OwnerMenuPage() {
                   type="button"
                   onClick={() => setModGroupRequired(!modGroupRequired)}
                   className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                    modGroupRequired ? 'bg-[#FF4E00]' : 'bg-slate-300'
+                    modGroupRequired ? 'bg-[#C84B1F]' : 'bg-slate-300'
                   }`}
                 >
                   <span
@@ -2504,14 +2442,14 @@ export default function OwnerMenuPage() {
               <button
                 type="button"
                 onClick={() => setModGroupModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="px-4 py-2 rounded-xl border border-[#E5E1D8] text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleCreateModifierGroup}
-                className="px-5 py-2 rounded-xl bg-[#FF4E00] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
+                className="px-5 py-2 rounded-xl bg-[#C84B1F] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
               >
                 Create Group
               </button>
@@ -2523,9 +2461,9 @@ export default function OwnerMenuPage() {
       {/* 3. Modifier Option Modal */}
       {modOptionModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-sm rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-lg space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-extrabold text-slate-900">Add Option to Group</h3>
+              <h3 className="text-base font-semibold text-slate-900">Add Option to Group</h3>
               <button
                 type="button"
                 onClick={() => setModOptionModalOpen(false)}
@@ -2543,7 +2481,7 @@ export default function OwnerMenuPage() {
                   value={modOptionName}
                   onChange={(e) => setModOptionName(e.target.value)}
                   placeholder="e.g. Regular, Extra Cheese, Garlic Naan"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -2554,7 +2492,7 @@ export default function OwnerMenuPage() {
                   value={modOptionPrice}
                   onChange={(e) => setModOptionPrice(e.target.value)}
                   placeholder="0 for free"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-900"
                 />
               </div>
             </div>
@@ -2563,14 +2501,14 @@ export default function OwnerMenuPage() {
               <button
                 type="button"
                 onClick={() => setModOptionModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="px-4 py-2 rounded-xl border border-[#E5E1D8] text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleCreateModifierOption}
-                className="px-5 py-2 rounded-xl bg-[#FF4E00] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
+                className="px-5 py-2 rounded-xl bg-[#C84B1F] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
               >
                 Add Option
               </button>
@@ -2582,9 +2520,9 @@ export default function OwnerMenuPage() {
       {/* 4. Combo Meal Modal */}
       {comboModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-lg rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-lg space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-extrabold text-slate-900">Create Combo Meal Deal</h3>
+              <h3 className="text-base font-semibold text-slate-900">Create Combo Meal Deal</h3>
               <button
                 type="button"
                 onClick={() => setComboModalOpen(false)}
@@ -2602,7 +2540,7 @@ export default function OwnerMenuPage() {
                   value={comboFormName}
                   onChange={(e) => setComboFormName(e.target.value)}
                   placeholder="e.g. Maharaja Thali Feast, Couple Dining Box"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -2613,7 +2551,7 @@ export default function OwnerMenuPage() {
                   value={comboFormDescription}
                   onChange={(e) => setComboFormDescription(e.target.value)}
                   placeholder="Brief description of the combo experience..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -2623,7 +2561,7 @@ export default function OwnerMenuPage() {
                   <label className="font-bold text-slate-700">Select Included Dishes (at least 2)</label>
                   <span className="text-[10px] text-slate-400">{comboFormSelectedItems.length} selected</span>
                 </div>
-                <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 p-2 space-y-1.5 bg-slate-50">
+                <div className="max-h-44 overflow-y-auto rounded-xl border border-[#E5E1D8] p-2 space-y-1.5 bg-slate-50">
                   {items.map((dish) => {
                     const isSelected = comboFormSelectedItems.includes(dish.id);
                     return (
@@ -2648,7 +2586,7 @@ export default function OwnerMenuPage() {
                           />
                           <span>{dish.name}</span>
                         </div>
-                        <span className="font-extrabold text-slate-900">
+                        <span className="font-semibold text-slate-900">
                           ₹{Math.round(dish.basePriceMinor / 100)}
                         </span>
                       </div>
@@ -2662,7 +2600,7 @@ export default function OwnerMenuPage() {
                 <div className="p-3 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-between">
                   <div>
                     <span className="text-[10px] text-orange-700 font-bold uppercase">Original Dishes Sum</span>
-                    <p className="text-sm font-black text-slate-900">
+                    <p className="text-sm font-semibold text-slate-900">
                       ₹
                       {Math.round(
                         items
@@ -2687,7 +2625,7 @@ export default function OwnerMenuPage() {
                   type="number"
                   value={comboFormPrice}
                   onChange={(e) => setComboFormPrice(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-900"
                 />
               </div>
             </div>
@@ -2696,14 +2634,14 @@ export default function OwnerMenuPage() {
               <button
                 type="button"
                 onClick={() => setComboModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="px-4 py-2 rounded-xl border border-[#E5E1D8] text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleCreateCombo}
-                className="px-5 py-2 rounded-xl bg-[#FF4E00] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
+                className="px-5 py-2 rounded-xl bg-[#C84B1F] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
               >
                 Create Combo
               </button>
@@ -2715,9 +2653,9 @@ export default function OwnerMenuPage() {
       {/* 5. Availability Rule Modal */}
       {ruleModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-lg space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-extrabold text-slate-900">Add Availability Schedule</h3>
+              <h3 className="text-base font-semibold text-slate-900">Add Availability Schedule</h3>
               <button
                 type="button"
                 onClick={() => setRuleModalOpen(false)}
@@ -2735,22 +2673,23 @@ export default function OwnerMenuPage() {
                   value={ruleFormName}
                   onChange={(e) => setRuleFormName(e.target.value)}
                   placeholder="e.g. Lunch Specials, Weekend Dinner, Happy Hours"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Target Category</label>
-                <select
+                <CustomSelect
+                  ariaLabel="Target Category"
+                  variant="ember"
+                  size="sm"
                   value={ruleFormCategory}
-                  onChange={(e) => setRuleFormCategory(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none cursor-pointer"
-                >
-                  <option value="all">All Categories</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setRuleFormCategory(val)}
+                  options={[
+                    { value: 'all', label: 'All Categories' },
+                    ...categories.map((c) => ({ value: c.id, label: c.name })),
+                  ]}
+                />
               </div>
 
               <div>
@@ -2769,7 +2708,7 @@ export default function OwnerMenuPage() {
                         }}
                         className={`py-1.5 px-2.5 rounded-lg text-xs font-bold transition ${
                           isSelected
-                            ? 'bg-[#FF4E00] text-white shadow-xs'
+                            ? 'bg-[#C84B1F] text-white shadow-sm'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
@@ -2787,7 +2726,7 @@ export default function OwnerMenuPage() {
                     type="time"
                     value={ruleFormStart}
                     onChange={(e) => setRuleFormStart(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-900"
                   />
                 </div>
 
@@ -2797,7 +2736,7 @@ export default function OwnerMenuPage() {
                     type="time"
                     value={ruleFormEnd}
                     onChange={(e) => setRuleFormEnd(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-900"
                   />
                 </div>
               </div>
@@ -2807,14 +2746,14 @@ export default function OwnerMenuPage() {
               <button
                 type="button"
                 onClick={() => setRuleModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="px-4 py-2 rounded-xl border border-[#E5E1D8] text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleCreateRule}
-                className="px-5 py-2 rounded-xl bg-[#FF4E00] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
+                className="px-5 py-2 rounded-xl bg-[#C84B1F] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
               >
                 Save Schedule
               </button>

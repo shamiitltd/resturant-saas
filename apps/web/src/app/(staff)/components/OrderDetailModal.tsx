@@ -40,12 +40,12 @@ export default function OrderDetailModal({
     if (minutes < 20) {
       return 'bg-amber-100 text-amber-800 border-amber-200';
     }
-    return 'bg-red-100 text-red-800 border-red-300 animate-pulse';
+    return 'bg-red-100 text-red-800 border-red-300';
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-      <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+      <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col rounded-xl border border-[#E5E1D8] bg-white shadow-lg">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 p-5">
           <div className="flex items-center gap-3">
@@ -54,7 +54,7 @@ export default function OrderDetailModal({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-extrabold text-slate-900 text-base">
+                <h3 className="font-semibold text-slate-900 text-base">
                   Order #{order.orderNumber}
                 </h3>
                 <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
@@ -92,7 +92,7 @@ export default function OrderDetailModal({
 
             <div className="flex items-center gap-2">
               <span className="font-semibold text-slate-500">Mode:</span>
-              <span className="rounded-md bg-white border border-slate-200 px-2 py-0.5 font-medium text-slate-700">
+              <span className="rounded-md bg-white border border-[#E5E1D8] px-2 py-0.5 font-medium text-slate-700">
                 {order.serviceMode === 'COUNTER_SERVICE' ? 'Counter Pickup' : 'Table Service'}
               </span>
             </div>
@@ -122,7 +122,7 @@ export default function OrderDetailModal({
           {/* Special Instructions */}
           {order.specialInstructions && (
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-              <span className="block text-[11px] font-bold text-amber-900 uppercase tracking-wider">
+              <span className="block text-[11px] font-bold text-amber-900 uppercase tracking-normal">
                 Special Instructions from Diner
               </span>
               <p className="mt-0.5 text-xs font-semibold text-amber-950">
@@ -143,12 +143,12 @@ export default function OrderDetailModal({
           {order.settlementNotes && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs flex items-center justify-between">
               <div>
-                <span className="font-bold text-emerald-950 uppercase tracking-wider text-[10px]">
+                <span className="font-bold text-emerald-950 uppercase tracking-normal text-[10px]">
                   Payment Verified
                 </span>
                 <p className="font-semibold text-emerald-900 mt-0.5">{order.settlementNotes}</p>
               </div>
-              <span className="rounded-md bg-emerald-600 text-white px-2 py-0.5 font-black text-[10px]">
+              <span className="rounded-md bg-emerald-600 text-white px-2 py-0.5 font-semibold text-[10px]">
                 SETTLED
               </span>
             </div>
@@ -156,15 +156,15 @@ export default function OrderDetailModal({
 
           {/* Line Items List */}
           <div>
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-normal mb-2">
               Items Ordered ({order.items.reduce((acc, i) => acc + i.quantity, 0)})
             </h4>
-            <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+            <div className="divide-y divide-slate-100 rounded-xl border border-[#E5E1D8] overflow-hidden">
               {order.items.map((item, idx) => (
                 <div key={idx} className="p-3 bg-white flex justify-between items-start">
                   <div className="space-y-0.5">
                     <div className="flex items-baseline gap-2">
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-slate-100 text-xs font-extrabold text-slate-800">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-800">
                         {item.quantity}
                       </span>
                       <span className="font-bold text-slate-900 text-sm">
@@ -199,7 +199,7 @@ export default function OrderDetailModal({
           </div>
 
           {/* Financial Breakdown */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-xs space-y-1">
+          <div className="rounded-xl border border-[#E5E1D8] bg-slate-50/50 p-3 text-xs space-y-1">
             <div className="flex justify-between text-slate-600">
               <span>Subtotal</span>
               <span className="font-semibold">₹{(order.subtotalMinor / 100).toFixed(2)}</span>
@@ -208,7 +208,7 @@ export default function OrderDetailModal({
               <span>Tax</span>
               <span className="font-semibold">₹{(order.taxMinor / 100).toFixed(2)}</span>
             </div>
-            <div className="flex justify-between pt-1 border-t border-slate-200 font-extrabold text-slate-900 text-sm">
+            <div className="flex justify-between pt-1 border-t border-[#E5E1D8] font-semibold text-slate-900 text-sm">
               <span>Total Amount</span>
               <span className="text-orange-600">₹{(order.totalMinor / 100).toFixed(2)}</span>
             </div>
@@ -242,7 +242,7 @@ export default function OrderDetailModal({
               <button
                 type="button"
                 onClick={onOpenEtaModal}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                className="rounded-xl border border-[#E5E1D8] bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
                 Set / Edit ETA
               </button>

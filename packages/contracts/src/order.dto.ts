@@ -29,6 +29,8 @@ export interface CreateCustomerOrderRequestDto {
   items: OrderItemSubmissionDto[];
   specialInstructions?: string;
   idempotencyKey: string;
+  offerId?: string;
+  offerCode?: string;
 }
 
 export interface OrderItemSnapshotDto {
@@ -57,6 +59,7 @@ export interface CustomerOrderResponseDto {
   taxMinor: number;
   taxRatePercent: number | null;
   discountMinor: number;
+  appliedOfferCode?: string | null;
   totalMinor: number;
   chefEtaMinutes?: number;
   rejectionReason?: string;

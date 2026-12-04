@@ -55,84 +55,92 @@ export function PhoneInputWithCountry({
         setIsOpen(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
   const handlePhoneInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Only allow digits and spaces
     const clean = e.target.value.replace(/[^\d\s]/g, '');
     onPhoneNumberChange(clean);
   };
 
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      {/* Country Code Dropdown */}
       <div ref={dropdownRef} className="relative shrink-0">
         <button
           type="button"
           disabled={disabled}
+          aria-expanded={isOpen}
+          aria-label="Select country calling code"
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs sm:text-sm font-semibold text-slate-800 transition hover:border-slate-300 focus:outline-none focus:border-[#0038FF] focus:ring-2 focus:ring-[#0038FF]/20 ${
-            isOpen ? 'border-[#0038FF] ring-2 ring-[#0038FF]/20 shadow-xs' : ''
+          className={`flex items-center gap-1.5 rounded-lg border bg-white py-2 px-3 text-[13px] font-medium text-[#161513] transition-colors focus:outline-none focus:ring-2 focus:border-[#C84B1F] focus:ring-[#C84B1F]/15 ${
+            isOpen ? 'border-[#C84B1F] ring-2 ring-[#C84B1F]/15' : 'border-[#E5E1D8] hover:border-[#CFC9BD]'
           }`}
         >
-          <span className="text-base leading-none">{selectedCountry.flag}</span>
-          <span className="font-semibold text-slate-900">{selectedCountry.code}</span>
+          <span className="text-sm leading-none">{selectedCountry.flag}</span>
+          <span className="font-mono-code text-xs text-[#161513]">{selectedCountry.code}</span>
           <ChevronDown
-            className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
-              isOpen ? 'rotate-180 text-[#0038FF]' : ''
+            className={`h-3.5 w-3.5 text-[#7A756D] transition-transform duration-150 ${
+              isOpen ? 'rotate-180 text-[#C84B1F]' : ''
             }`}
           />
         </button>
 
-        {/* Dropdown Menu */}
         {isOpen && (
-          <div className="absolute left-0 top-full z-50 mt-1.5 w-60 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl animate-in fade-in-0 zoom-in-95 duration-100">
+          <div className="absolute left-0 top-full z-50 mt-1.5 w-60 max-h-60 overflow-y-auto rounded-lg border border-[#E5E1D8] bg-white p-1 shadow-md scrollbar-sleek">
             {COUNTRY_CODES.map((c) => {
               const isSelected = c.code === countryCode;
               return (
-                <div
+                <button
                   key={`${c.iso}-${c.code}`}
+                  type="button"
                   onClick={() => {
                     onCountryCodeChange(c.code);
                     setIsOpen(false);
                   }}
-                  className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs sm:text-sm cursor-pointer transition ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-xs text-left transition-colors ${
                     isSelected
-                      ? 'bg-[#EEF4FF] text-[#0038FF] font-semibold'
-                      : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-[#FBF0EB] text-[#C84B1F] font-medium'
+                      : 'text-[#524F49] hover:bg-[#EFECE6] hover:text-[#161513]'
                   }`}
                 >
                   <div className="flex items-center gap-2 truncate">
-                    <span className="text-base leading-none">{c.flag}</span>
+                    <span className="text-sm leading-none">{c.flag}</span>
                     <span className="truncate">{c.name}</span>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-xs text-slate-500 font-mono">{c.code}</span>
-                    {isSelected && <Check className="h-3.5 w-3.5 text-[#0038FF] stroke-[2.5]" />}
+                    <span className="text-[11px] text-[#7A756D] font-mono-code">{c.code}</span>
+                    {isSelected && <Check className="h-3.5 w-3.5 text-[#C84B1F]" strokeWidth={2} />}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
         )}
       </div>
 
-      {/* Phone Number Input */}
       <div className="relative flex-1">
         <input
           type="tel"
+          aria-label="Phone number"
           disabled={disabled}
           value={phoneNumber}
           onChange={handlePhoneInput}
           placeholder={placeholder}
-          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+          className="w-full rounded-lg border border-[#E5E1D8] bg-white py-2 pl-3 pr-9 text-[13px] text-[#161513] placeholder:text-[#7A756D] transition-colors hover:border-[#CFC9BD] focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/15"
         />
+        <Phone className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-[#7A756D]" strokeWidth={1.5} />
       </div>
     </div>
   );

@@ -38,7 +38,7 @@ export default function SetEtaModal({ order, onClose, onConfirm }: SetEtaModalPr
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-      <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+      <div className="relative w-full max-w-sm rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-lg">
         <button
           type="button"
           onClick={onClose}
@@ -80,7 +80,7 @@ export default function SetEtaModal({ order, onClose, onConfirm }: SetEtaModalPr
                   className={`rounded-xl border py-2.5 text-xs font-bold transition ${
                     selectedEta === mins
                       ? 'border-orange-500 bg-orange-50 text-orange-950 shadow-xs'
-                      : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                      : 'border-[#E5E1D8] text-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   {mins} mins
@@ -121,7 +121,7 @@ export default function SetEtaModal({ order, onClose, onConfirm }: SetEtaModalPr
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="flex-1 rounded-xl border border-[#E5E1D8] bg-white py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>

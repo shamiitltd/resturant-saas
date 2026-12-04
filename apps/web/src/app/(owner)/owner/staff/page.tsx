@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { CustomSelect } from '@/components/CustomSelect';
+import { StatTile, SegmentedTabs } from '@/components/ui';
 import {
   Users2,
   UserCheck,
@@ -20,7 +22,6 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  ChevronDown,
   ChevronRight,
   Crown,
   Headphones,
@@ -442,7 +443,7 @@ export default function OwnerStaffPage() {
       {/* Toast Notification */}
       {notification && (
         <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-bold shadow-2xl animate-fade-in text-white ${
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-semibold shadow-lg text-white ${
             notification.type === 'error'
               ? 'bg-red-600'
               : notification.type === 'info'
@@ -459,20 +460,15 @@ export default function OwnerStaffPage() {
         </div>
       )}
 
-      {/* 1. Header Section matching 05-staff-roles-management.png */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#FF4E00] border border-orange-100 shadow-xs">
-            <Users2 className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Staff &amp; Roles Management
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Manage your restaurant staff, roles, permissions and access across all outlets.
-            </p>
-          </div>
+      {/* 1. Header Section */}
+      <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-4 border-b border-[#E5E1D8] pb-4">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#161513]">
+            Staff &amp; Roles Management
+          </h1>
+          <p className="mt-0.5 text-xs text-[#7A756D]">
+            Manage restaurant staff, roles, permissions, and outlet access.
+          </p>
         </div>
 
         {/* Action Buttons on Right */}
@@ -482,7 +478,7 @@ export default function OwnerStaffPage() {
             onClick={loadData}
             title="Refresh staff records"
             suppressHydrationWarning
-            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+            className="flex items-center justify-center gap-2 rounded-xl border border-[#E5E1D8] bg-white px-3 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition"
           >
             <RefreshCw className={`h-4 w-4 text-slate-500 ${loading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
@@ -491,7 +487,7 @@ export default function OwnerStaffPage() {
             type="button"
             onClick={handleExportCSV}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-[#E5E1D8] bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition"
           >
             <Download className="h-4 w-4 text-slate-500" />
             <span>Download Staff Report</span>
@@ -500,7 +496,7 @@ export default function OwnerStaffPage() {
             type="button"
             onClick={() => showNotification('CSV Bulk Import wizard ready for processing', 'info')}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-[#E5E1D8] bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition"
           >
             <Upload className="h-4 w-4 text-slate-500" />
             <span>Bulk Import</span>
@@ -509,7 +505,7 @@ export default function OwnerStaffPage() {
             type="button"
             onClick={handleOpenAddStaff}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl bg-[#FF4E00] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl bg-[#C84B1F] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
           >
             <Plus className="h-4 w-4" />
             <span>Add Staff</span>
@@ -517,116 +513,39 @@ export default function OwnerStaffPage() {
         </div>
       </div>
 
-      {/* 2. Sub-Navigation Tabs matching 05-staff-roles-management.png */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs font-bold border-b border-slate-200/80">
-        {[
-          { id: 'staff', label: 'Staff Overview', count: staffList.length },
-          { id: 'roles', label: 'Roles & Permissions', count: roles.length },
-          { id: 'policies', label: 'Access Policies', count: 4 },
-          { id: 'logs', label: 'Activity Logs', count: activityLogs.length },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id as ActiveStaffTab)}
-            suppressHydrationWarning
-            className={`whitespace-nowrap rounded-xl px-4 py-2.5 transition flex items-center gap-2 ${
-              activeTab === tab.id
-                ? 'bg-[#FF4E00] text-white shadow-xs'
-                : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <span>{tab.label}</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              {tab.count}
-            </span>
-          </button>
-        ))}
-      </div>
+      {/* 2. Sub-Navigation Tabs */}
+      <SegmentedTabs
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { key: 'staff', label: 'Staff Overview', count: staffList.length },
+          { key: 'roles', label: 'Roles & Permissions', count: roles.length },
+          { key: 'policies', label: 'Access Policies', count: 4 },
+          { key: 'logs', label: 'Activity Logs', count: activityLogs.length },
+        ]}
+      />
 
-      {/* 3. Top Stat Cards (7 Metrics matching 05-staff-roles-management.png) */}
+      {/* 3. Top Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-xs flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FF4E00] border border-orange-100">
-            <Users2 className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">{stats?.totalStaff ?? staffList.length}</p>
-            <span className="text-[11px] text-slate-500 font-medium mt-1 block">Total Staff</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-xs flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-            <UserCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">
-              {stats?.activeStaff ?? staffList.filter((s) => s.status === 'ACTIVE').length}
-            </p>
-            <span className="text-[11px] text-slate-500 font-medium mt-1 block">Active Staff</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-xs flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-            <Clock className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">
-              {stats?.onLeaveStaff ?? staffList.filter((s) => s.status === 'ON_LEAVE').length}
-            </p>
-            <span className="text-[11px] text-slate-500 font-medium mt-1 block">On Leave</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-xs flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-            <Calendar className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">
-              {stats?.invitedStaff ?? staffList.filter((s) => s.status === 'INVITED').length}
-            </p>
-            <span className="text-[11px] text-slate-500 font-medium mt-1 block">Joining Soon</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-xs flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 border border-red-100">
-            <LogOut className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">
-              {stats?.inactiveStaff ?? staffList.filter((s) => s.status === 'INACTIVE').length}
-            </p>
-            <span className="text-[11px] text-slate-500 font-medium mt-1 block">Exited (30d)</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-xs flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
-            <Store className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">{stats?.totalOutlets ?? outlets.length}</p>
-            <span className="text-[11px] text-slate-500 font-medium mt-1 block">Outlets</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-xs flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FF4E00] border border-orange-100">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-lg font-black text-slate-900 leading-none">{stats?.totalRoles ?? roles.length}</p>
-            <span className="text-[11px] text-slate-500 font-medium mt-1 block">Roles</span>
-          </div>
-        </div>
+        <StatTile label="Total Staff" value={stats?.totalStaff ?? staffList.length} />
+        <StatTile
+          label="Active"
+          value={stats?.activeStaff ?? staffList.filter((s) => s.status === 'ACTIVE').length}
+        />
+        <StatTile
+          label="On Leave"
+          value={stats?.onLeaveStaff ?? staffList.filter((s) => s.status === 'ON_LEAVE').length}
+        />
+        <StatTile
+          label="Invited"
+          value={stats?.invitedStaff ?? staffList.filter((s) => s.status === 'INVITED').length}
+        />
+        <StatTile
+          label="Inactive"
+          value={stats?.inactiveStaff ?? staffList.filter((s) => s.status === 'INACTIVE').length}
+        />
+        <StatTile label="Outlets" value={stats?.totalOutlets ?? outlets.length} />
+        <StatTile label="Roles" value={stats?.totalRoles ?? roles.length} />
       </div>
 
       {/* =======================================================================
@@ -635,11 +554,11 @@ export default function OwnerStaffPage() {
       {activeTab === 'staff' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Column: Staff Members List */}
-          <div className="lg:col-span-8 rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div className="lg:col-span-8 rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-4">
             {/* Table Header & Filters */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900">
+                <h2 className="text-sm font-semibold text-slate-900">
                   Staff Members ({filteredStaff.length})
                 </h2>
                 <p className="text-[11px] text-slate-400 mt-0.5">
@@ -656,53 +575,54 @@ export default function OwnerStaffPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     suppressHydrationWarning
-                    className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 w-44"
+                    className="pl-8 pr-3 py-1.5 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-500 w-44"
                   />
                 </div>
 
-                <select
-                  aria-label="Filter by outlet"
-                  value={outletFilter}
-                  onChange={(e) => setOutletFilter(e.target.value)}
-                  suppressHydrationWarning
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
-                >
-                  <option value="all">All Outlets</option>
-                  {outlets.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="w-36">
+                  <CustomSelect
+                    ariaLabel="Filter by outlet"
+                    variant="ember"
+                    size="sm"
+                    value={outletFilter}
+                    onChange={(val) => setOutletFilter(val)}
+                    options={[
+                      { value: 'all', label: 'All Outlets' },
+                      ...outlets.map((o) => ({ value: o.id, label: o.name })),
+                    ]}
+                  />
+                </div>
 
-                <select
-                  aria-label="Filter by role"
-                  value={roleFilter}
-                  onChange={(e) => setRoleFilter(e.target.value)}
-                  suppressHydrationWarning
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
-                >
-                  <option value="all">All Roles</option>
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.code}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="w-36">
+                  <CustomSelect
+                    ariaLabel="Filter by role"
+                    variant="ember"
+                    size="sm"
+                    value={roleFilter}
+                    onChange={(val) => setRoleFilter(val)}
+                    options={[
+                      { value: 'all', label: 'All Roles' },
+                      ...roles.map((r) => ({ value: r.code, label: r.name })),
+                    ]}
+                  />
+                </div>
 
-                <select
-                  aria-label="Filter by status"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  suppressHydrationWarning
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
-                >
-                  <option value="all">All Status</option>
-                  <option value="ACTIVE">Active</option>
-                  <option value="ON_LEAVE">On Leave</option>
-                  <option value="INVITED">Invited</option>
-                  <option value="INACTIVE">Inactive</option>
-                </select>
+                <div className="w-32">
+                  <CustomSelect
+                    ariaLabel="Filter by status"
+                    variant="ember"
+                    size="sm"
+                    value={statusFilter}
+                    onChange={(val) => setStatusFilter(val)}
+                    options={[
+                      { value: 'all', label: 'All Status' },
+                      { value: 'ACTIVE', label: 'Active' },
+                      { value: 'ON_LEAVE', label: 'On Leave' },
+                      { value: 'INVITED', label: 'Invited' },
+                      { value: 'INACTIVE', label: 'Inactive' },
+                    ]}
+                  />
+                </div>
               </div>
             </div>
 
@@ -710,7 +630,7 @@ export default function OwnerStaffPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  <tr className="border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-normal">
                     <th className="pb-3 w-8">
                       <input
                         type="checkbox"
@@ -760,7 +680,7 @@ export default function OwnerStaffPage() {
                           </td>
                           <td className="py-3">
                             <div className="flex items-center gap-2.5">
-                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[#FF4E00] font-black text-xs">
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[#C84B1F] font-semibold text-xs">
                                 {initial}
                               </div>
                               <div className="min-w-0">
@@ -775,7 +695,7 @@ export default function OwnerStaffPage() {
                           </td>
                           <td className="py-3">
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold text-[11px]">
-                              <RoleIcon className="h-3 w-3 text-[#FF4E00]" />
+                              <RoleIcon className="h-3 w-3 text-[#C84B1F]" />
                               <span>{staff.role.name}</span>
                             </span>
                           </td>
@@ -790,7 +710,7 @@ export default function OwnerStaffPage() {
                               onClick={(e) => handleToggleStaffStatus(staff, e)}
                               title="Click to cycle status: Active -> On Leave -> Inactive"
                               suppressHydrationWarning
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold cursor-pointer transition hover:opacity-80"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold cursor-pointer transition hover:opacity-80"
                             >
                               <span
                                 className={`h-1.5 w-1.5 rounded-full ${
@@ -859,23 +779,23 @@ export default function OwnerStaffPage() {
                   : `Showing 1 – ${filteredStaff.length} of ${filteredStaff.length} staff`}
               </span>
               <div className="flex items-center gap-1 font-bold">
-                <span className="px-2.5 py-1 rounded-lg bg-[#FF4E00] text-white">1</span>
+                <span className="px-2.5 py-1 rounded-lg bg-[#C84B1F] text-white">1</span>
               </div>
             </div>
           </div>
 
           {/* Right Column: Role Details Preview (matching 05-staff-roles-management.png right column) */}
-          <div className="lg:col-span-4 rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div className="lg:col-span-4 rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-4">
             <div className="space-y-4">
               {activePreviewRole ? (
                 <>
                   <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FF4E00] border border-orange-100">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#C84B1F] border border-orange-100">
                         <Crown className="h-5 w-5" />
                       </div>
                       <div>
-                        <h3 className="font-extrabold text-slate-900 text-sm">
+                        <h3 className="font-semibold text-slate-900 text-sm">
                           Role: {activePreviewRole.name}
                         </h3>
                         <span className="text-[10px] text-slate-400 font-medium">
@@ -891,7 +811,7 @@ export default function OwnerStaffPage() {
                         setActiveTab('roles');
                       }}
                       suppressHydrationWarning
-                      className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition"
+                      className="flex items-center gap-1 rounded-lg border border-[#E5E1D8] px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition"
                     >
                       <Edit2 className="h-3 w-3 text-slate-500" />
                       <span>Edit Role</span>
@@ -911,7 +831,7 @@ export default function OwnerStaffPage() {
                       suppressHydrationWarning
                       className={`flex-1 py-1.5 rounded-lg transition text-center ${
                         rolePreviewTab === 'permissions'
-                          ? 'bg-[#FF4E00] text-white shadow-xs'
+                          ? 'bg-[#C84B1F] text-white shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -923,7 +843,7 @@ export default function OwnerStaffPage() {
                       suppressHydrationWarning
                       className={`flex-1 py-1.5 rounded-lg transition text-center ${
                         rolePreviewTab === 'staff'
-                          ? 'bg-[#FF4E00] text-white shadow-xs'
+                          ? 'bg-[#C84B1F] text-white shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -935,7 +855,7 @@ export default function OwnerStaffPage() {
                       suppressHydrationWarning
                       className={`flex-1 py-1.5 rounded-lg transition text-center ${
                         rolePreviewTab === 'outlets'
-                          ? 'bg-[#FF4E00] text-white shadow-xs'
+                          ? 'bg-[#C84B1F] text-white shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -964,7 +884,7 @@ export default function OwnerStaffPage() {
                                 <div
                                   className={`flex h-4 w-4 items-center justify-center rounded-md ${
                                     hasAll
-                                      ? 'bg-[#FF4E00] text-white'
+                                      ? 'bg-[#C84B1F] text-white'
                                       : hasSome
                                       ? 'bg-orange-200 text-orange-900'
                                       : 'bg-slate-200 text-slate-400'
@@ -972,7 +892,7 @@ export default function OwnerStaffPage() {
                                 >
                                   <Check className="h-3 w-3 stroke-[3]" />
                                 </div>
-                                <span className="font-extrabold text-xs text-slate-900">{modName}</span>
+                                <span className="font-semibold text-xs text-slate-900">{modName}</span>
                               </div>
                               <span className="text-[10px] text-slate-400 font-semibold">
                                 {perms.filter((p) => activePreviewRole.permissions.some((rp) => rp.id === p.id)).length} / {perms.length}
@@ -1002,7 +922,7 @@ export default function OwnerStaffPage() {
                               className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-100 text-xs"
                             >
                               <div className="flex items-center gap-2">
-                                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-100 text-[#FF4E00] font-black text-xs">
+                                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-100 text-[#C84B1F] font-semibold text-xs">
                                   {staff.fullName.charAt(0)}
                                 </div>
                                 <div>
@@ -1010,7 +930,7 @@ export default function OwnerStaffPage() {
                                   <span className="text-[10px] text-slate-400">{staff.email}</span>
                                 </div>
                               </div>
-                              <span className="text-[10px] font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                              <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
                                 {staff.status}
                               </span>
                             </div>
@@ -1030,7 +950,7 @@ export default function OwnerStaffPage() {
                             <Store className="h-4 w-4 text-slate-400" />
                             <span className="font-bold text-slate-900">{outlet.name}</span>
                           </div>
-                          <span className="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                          <span className="text-[10px] font-semibold text-slate-500 bg-white border border-[#E5E1D8] px-2 py-0.5 rounded-md">
                             {outlet.code || 'ACTIVE'}
                           </span>
                         </div>
@@ -1052,9 +972,9 @@ export default function OwnerStaffPage() {
       {activeTab === 'roles' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Column 1: Roles List */}
-          <div className="lg:col-span-3 rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs space-y-3">
+          <div className="lg:col-span-3 rounded-xl bg-white p-4 border border-[#E5E1D8]/80 shadow-sm space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+              <h2 className="text-xs font-semibold text-slate-900 uppercase tracking-normal">
                 Roles ({roles.length})
               </h2>
               <button
@@ -1079,20 +999,20 @@ export default function OwnerStaffPage() {
                     onClick={() => setSelectedConfigRoleId(role.id)}
                     className={`group flex items-center justify-between p-3 rounded-xl text-xs font-bold transition cursor-pointer ${
                       isSelected
-                        ? 'bg-orange-50 border border-orange-200 text-orange-900 shadow-xs'
+                        ? 'bg-orange-50 border border-orange-200 text-orange-900 shadow-sm'
                         : 'text-slate-700 hover:bg-slate-50 border border-transparent'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 truncate">
                       <div
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                          isSelected ? 'bg-[#FF4E00] text-white' : 'bg-slate-100 text-slate-500'
+                          isSelected ? 'bg-[#C84B1F] text-white' : 'bg-slate-100 text-slate-500'
                         }`}
                       >
                         <RoleIcon className="h-4 w-4" />
                       </div>
                       <div className="truncate">
-                        <p className="font-extrabold text-slate-900 leading-tight">{role.name}</p>
+                        <p className="font-semibold text-slate-900 leading-tight">{role.name}</p>
                         <span className="text-[10px] text-slate-400 font-medium">
                           {role.assignedStaffCount} assigned
                         </span>
@@ -1120,13 +1040,13 @@ export default function OwnerStaffPage() {
           </div>
 
           {/* Column 2: Edit Role & Granular Permissions Matrix */}
-          <div className="lg:col-span-6 rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-5">
+          <div className="lg:col-span-6 rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-5">
             {activeConfigRole ? (
               <>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-base font-extrabold text-slate-900">
+                      <h3 className="text-base font-semibold text-slate-900">
                         Edit Role: {activeConfigRole.name}
                       </h3>
                       {activeConfigRole.isSystemRole ? (
@@ -1159,9 +1079,9 @@ export default function OwnerStaffPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 max-h-[460px] overflow-y-auto pr-1">
                     {Object.entries(permissionsByModule).map(([modName, perms]) => (
-                      <div key={modName} className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-2">
-                        <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/60">
-                          <span className="font-extrabold text-xs text-slate-900">{modName}</span>
+                      <div key={modName} className="p-3.5 rounded-xl border border-[#E5E1D8]/80 bg-slate-50/60 space-y-2">
+                        <div className="flex items-center justify-between pb-1.5 border-b border-[#E5E1D8]/60">
+                          <span className="font-semibold text-xs text-slate-900">{modName}</span>
                           <span className="text-[10px] text-slate-400 font-bold">
                             {perms.filter((p) => activeConfigRole.permissions.some((rp) => rp.id === p.id)).length} / {perms.length}
                           </span>
@@ -1204,8 +1124,8 @@ export default function OwnerStaffPage() {
           </div>
 
           {/* Column 3: Role Summary Card (Matching 25-role-permission-configuration.png) */}
-          <div className="lg:col-span-3 rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-4">
-            <h3 className="text-sm font-extrabold text-slate-900 pb-2 border-b border-slate-100">
+          <div className="lg:col-span-3 rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900 pb-2 border-b border-slate-100">
               Role Summary
             </h3>
 
@@ -1233,13 +1153,13 @@ export default function OwnerStaffPage() {
                 {/* Stat Box */}
                 <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-orange-50 border border-orange-100 text-center">
                   <div>
-                    <p className="text-lg font-black text-[#FF4E00] leading-none">
+                    <p className="text-lg font-semibold text-[#C84B1F] leading-none">
                       {Object.keys(permissionsByModule).length}
                     </p>
                     <span className="text-[10px] text-orange-900 font-bold mt-1 block">Modules</span>
                   </div>
                   <div>
-                    <p className="text-lg font-black text-[#FF4E00] leading-none">
+                    <p className="text-lg font-semibold text-[#C84B1F] leading-none">
                       {activeConfigRole.permissions.length}
                     </p>
                     <span className="text-[10px] text-orange-900 font-bold mt-1 block">Permissions</span>
@@ -1273,17 +1193,17 @@ export default function OwnerStaffPage() {
       ======================================================================== */}
       {activeTab === 'policies' && (
         <div className="space-y-5">
-          <div className="rounded-2xl bg-white p-6 border border-slate-200/80 shadow-xs space-y-5">
+          <div className="rounded-xl bg-white p-6 border border-[#E5E1D8]/80 shadow-sm space-y-5">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">Restaurant Access Policies</h2>
+              <h2 className="text-base font-semibold text-slate-900">Restaurant Access Policies</h2>
               <p className="text-xs text-slate-500">
                 Configure terminal security, session durations, and staff role safeguards.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#FF4E00]">
+              <div className="p-4 rounded-xl border border-[#E5E1D8] bg-slate-50 flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#C84B1F]">
                   <Clock className="h-5 w-5" />
                 </div>
                 <div>
@@ -1291,13 +1211,13 @@ export default function OwnerStaffPage() {
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Automatically lock POS &amp; KDS screens after 15 minutes of inactivity to protect cashier terminals.
                   </p>
-                  <span className="inline-block mt-2 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                  <span className="inline-block mt-2 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                     Enabled (15 mins)
                   </span>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-3">
+              <div className="p-4 rounded-xl border border-[#E5E1D8] bg-slate-50 flex items-start gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
@@ -1306,13 +1226,13 @@ export default function OwnerStaffPage() {
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Strongly recommended for Owner and Manager accounts per TRD security architecture.
                   </p>
-                  <span className="inline-block mt-2 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                  <span className="inline-block mt-2 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                     Enforced for Owners
                   </span>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-3">
+              <div className="p-4 rounded-xl border border-[#E5E1D8] bg-slate-50 flex items-start gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                   <Smartphone className="h-5 w-5" />
                 </div>
@@ -1321,13 +1241,13 @@ export default function OwnerStaffPage() {
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Allows servers to punch orders on shared station tablets using 4-digit PINs without re-logging in.
                   </p>
-                  <span className="inline-block mt-2 text-[10px] font-extrabold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+                  <span className="inline-block mt-2 text-[10px] font-semibold text-slate-700 bg-slate-100 border border-[#E5E1D8] px-2 py-0.5 rounded-md">
                     Active on Table Service
                   </span>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-3">
+              <div className="p-4 rounded-xl border border-[#E5E1D8] bg-slate-50 flex items-start gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
                   <Lock className="h-5 w-5" />
                 </div>
@@ -1336,7 +1256,7 @@ export default function OwnerStaffPage() {
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Staff assigned to Pitampura cannot view orders or modify menus for Rohini branch.
                   </p>
-                  <span className="inline-block mt-2 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                  <span className="inline-block mt-2 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                     Enforced by Backend RLS
                   </span>
                 </div>
@@ -1353,54 +1273,54 @@ export default function OwnerStaffPage() {
         <div className="space-y-5">
           {/* Top Activity Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FF4E00]">
+            <div className="rounded-xl bg-white p-4 border border-[#E5E1D8]/80 shadow-sm flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#C84B1F]">
                 <Activity className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-lg font-black text-slate-900 leading-none">{activityLogs.length}</p>
+                <p className="text-lg font-semibold text-slate-900 leading-none">{activityLogs.length}</p>
                 <span className="text-[11px] text-slate-500 font-medium mt-1 block">Total Audit Records</span>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex items-center gap-3">
+            <div className="rounded-xl bg-white p-4 border border-[#E5E1D8]/80 shadow-sm flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                 <Laptop className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-lg font-black text-slate-900 leading-none">{staffList.length}</p>
+                <p className="text-lg font-semibold text-slate-900 leading-none">{staffList.length}</p>
                 <span className="text-[11px] text-slate-500 font-medium mt-1 block">Active Sessions</span>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex items-center gap-3">
+            <div className="rounded-xl bg-white p-4 border border-[#E5E1D8]/80 shadow-sm flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                 <UserCheck className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-lg font-black text-slate-900 leading-none">
+                <p className="text-lg font-semibold text-slate-900 leading-none">
                   {staffList.filter((s) => s.status === 'ACTIVE').length}
                 </p>
                 <span className="text-[11px] text-slate-500 font-medium mt-1 block">Active Staff</span>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex items-center gap-3">
+            <div className="rounded-xl bg-white p-4 border border-[#E5E1D8]/80 shadow-sm flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-lg font-black text-emerald-700 leading-none">0</p>
+                <p className="text-lg font-semibold text-emerald-700 leading-none">0</p>
                 <span className="text-[11px] text-slate-500 font-medium mt-1 block">Failed Logins</span>
               </div>
             </div>
           </div>
 
           {/* Activity Logs Table */}
-          <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900">Activity Log &amp; Audit Trail</h3>
+                <h3 className="text-sm font-semibold text-slate-900">Activity Log &amp; Audit Trail</h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">
                   Detailed record of staff actions, security events and state updates
                 </p>
@@ -1417,7 +1337,7 @@ export default function OwnerStaffPage() {
                   showNotification('Exported audit logs as JSON');
                 }}
                 suppressHydrationWarning
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="flex items-center gap-1.5 rounded-xl border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
               >
                 <Download className="h-3.5 w-3.5 text-slate-500" />
                 <span>Export Logs</span>
@@ -1427,7 +1347,7 @@ export default function OwnerStaffPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  <tr className="border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-normal">
                     <th className="pb-3">Time</th>
                     <th className="pb-3">Staff</th>
                     <th className="pb-3">Role</th>
@@ -1491,10 +1411,10 @@ export default function OwnerStaffPage() {
       )}
 
       {/* 4. Bottom Quick Actions Section matching 05-staff-roles-management.png */}
-      <div className="rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="rounded-xl bg-white p-4 border border-[#E5E1D8]/80 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Zap className="h-4 w-4 text-[#FF4E00]" />
-          <span className="text-xs font-extrabold text-slate-900">Quick Actions</span>
+          <Zap className="h-4 w-4 text-[#C84B1F]" />
+          <span className="text-xs font-semibold text-slate-900">Quick Actions</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -1502,7 +1422,7 @@ export default function OwnerStaffPage() {
             type="button"
             onClick={handleOpenAddStaff}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
           >
             <Plus className="h-3.5 w-3.5 text-orange-600" />
             <span>Add Staff</span>
@@ -1511,7 +1431,7 @@ export default function OwnerStaffPage() {
             type="button"
             onClick={() => setRoleModalOpen(true)}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
           >
             <ShieldCheck className="h-3.5 w-3.5 text-orange-600" />
             <span>Create Role</span>
@@ -1520,7 +1440,7 @@ export default function OwnerStaffPage() {
             type="button"
             onClick={() => setActiveTab('policies')}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
           >
             <Lock className="h-3.5 w-3.5 text-slate-500" />
             <span>Access &amp; Security</span>
@@ -1531,13 +1451,13 @@ export default function OwnerStaffPage() {
       {/* Modal: Create Custom Role */}
       {roleModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 animate-scale-up">
+          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-lg border border-[#E5E1D8] space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-[#FF4E00]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-[#C84B1F]">
                   <ShieldCheck className="h-4 w-4" />
                 </div>
-                <h3 className="text-sm font-extrabold text-slate-900">Create Custom Role</h3>
+                <h3 className="text-sm font-semibold text-slate-900">Create Custom Role</h3>
               </div>
               <button
                 type="button"
@@ -1558,7 +1478,7 @@ export default function OwnerStaffPage() {
                   value={newRoleName}
                   onChange={(e) => setNewRoleName(e.target.value)}
                   suppressHydrationWarning
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -1570,13 +1490,13 @@ export default function OwnerStaffPage() {
                   value={newRoleDesc}
                   onChange={(e) => setNewRoleDesc(e.target.value)}
                   suppressHydrationWarning
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1.5">Initial Permissions</label>
-                <div className="max-h-48 overflow-y-auto space-y-1.5 border border-slate-200 rounded-xl p-3 bg-slate-50">
+                <div className="max-h-48 overflow-y-auto space-y-1.5 border border-[#E5E1D8] rounded-xl p-3 bg-slate-50">
                   {permissions.map((perm) => {
                     const isChecked = newRolePermIds.includes(perm.id);
                     return (
@@ -1610,7 +1530,7 @@ export default function OwnerStaffPage() {
                 type="button"
                 onClick={() => setRoleModalOpen(false)}
                 suppressHydrationWarning
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="px-4 py-2 rounded-xl border border-[#E5E1D8] text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -1618,7 +1538,7 @@ export default function OwnerStaffPage() {
                 type="button"
                 onClick={handleCreateRole}
                 suppressHydrationWarning
-                className="flex-1 px-4 py-2 rounded-xl bg-[#FF4E00] text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+                className="flex-1 px-4 py-2 rounded-xl bg-[#C84B1F] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
               >
                 Create Role
               </button>
@@ -1630,13 +1550,13 @@ export default function OwnerStaffPage() {
       {/* Modal: Add / Edit Staff Member */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 animate-scale-up my-8">
+          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-lg border border-[#E5E1D8] space-y-4 my-8">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-[#FF4E00]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-[#C84B1F]">
                   <Users2 className="h-4 w-4" />
                 </div>
-                <h3 className="text-sm font-extrabold text-slate-900">
+                <h3 className="text-sm font-semibold text-slate-900">
                   {isEditingStaff ? 'Edit Staff Member' : 'Add Staff Member'}
                 </h3>
               </div>
@@ -1659,7 +1579,7 @@ export default function OwnerStaffPage() {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   suppressHydrationWarning
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
@@ -1672,7 +1592,7 @@ export default function OwnerStaffPage() {
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
                   suppressHydrationWarning
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500 disabled:opacity-60"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500 disabled:opacity-60"
                 />
               </div>
 
@@ -1684,24 +1604,23 @@ export default function OwnerStaffPage() {
                   value={formPhone}
                   onChange={(e) => setFormPhone(e.target.value)}
                   suppressHydrationWarning
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5E1D8] bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Assigned Role *</label>
-                <select
+                <CustomSelect
+                  ariaLabel="Assigned Role"
+                  variant="ember"
+                  size="sm"
                   value={formRoleId || (roles.length > 0 ? roles[0].id : '')}
-                  onChange={(e) => setFormRoleId(e.target.value)}
-                  suppressHydrationWarning
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 outline-none"
-                >
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} {r.isSystemRole ? '(Default)' : '(Custom)'}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setFormRoleId(val)}
+                  options={roles.map((r) => ({
+                    value: r.id,
+                    label: `${r.name} ${r.isSystemRole ? '(Default)' : '(Custom)'}`,
+                  }))}
+                />
               </div>
 
               <div>
@@ -1722,7 +1641,7 @@ export default function OwnerStaffPage() {
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
                           isSelected
                             ? 'bg-orange-50 border-orange-200 text-orange-900'
-                            : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+                            : 'bg-slate-50 border-[#E5E1D8] text-slate-500 hover:bg-slate-100'
                         }`}
                       >
                         {isSelected && '✓ '}
@@ -1745,7 +1664,7 @@ export default function OwnerStaffPage() {
                       className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border transition capitalize ${
                         formStatus === st
                           ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                          : 'bg-slate-50 border-[#E5E1D8] text-slate-600 hover:bg-slate-100'
                       }`}
                     >
                       {st.replace('_', ' ').toLowerCase()}
@@ -1760,7 +1679,7 @@ export default function OwnerStaffPage() {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 suppressHydrationWarning
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                className="px-4 py-2 rounded-xl border border-[#E5E1D8] text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -1768,7 +1687,7 @@ export default function OwnerStaffPage() {
                 type="button"
                 onClick={handleSaveStaff}
                 suppressHydrationWarning
-                className="flex-1 px-4 py-2 rounded-xl bg-[#FF4E00] text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+                className="flex-1 px-4 py-2 rounded-xl bg-[#C84B1F] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
               >
                 {isEditingStaff ? 'Save Changes' : 'Create Staff'}
               </button>

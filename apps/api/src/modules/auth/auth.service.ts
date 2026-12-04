@@ -125,13 +125,15 @@ export class AuthService {
       throw new BadRequestException('Restaurant slug must contain only lowercase alphanumeric characters and hyphens');
     }
 
-    return await this.db.transaction(async (client) => {
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (dto.planId && !UUID_REGEX.test(dto.planId)) {
+      throw new BadRequestException('Invalid subscription plan ID format.');
+    }
+
+    await this.db.transaction(async (client) => {
       // 1. Check slug uniqueness
       const slugCheck = await client.query('SELECT id FROM tenants WHERE LOWER(slug) = $1', [slug]);
       if (slugCheck?.rows?.length > 0) {
-        throw new ConflictException(`Restaurant URL slug '${slug}' is already in use`);
-      }
-      if (slugCheck.rows.length > 0) {
         throw new ConflictException(`Restaurant URL slug '${slug}' is already in use`);
       }
 
@@ -204,15 +206,137 @@ export class AuthService {
         [membershipId, locationId]
       );
 
-      // 9. Record Audit Log
+      // 9. Assign Subscription Plan (selected during registration, or default to FREE)
+      const requestedCycle = dto.billingCycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
+      let planRes;
+      if (dto.planId) {
+        planRes = await client.query<{
+          id: string;
+          code: string;
+          name: string;
+          price_monthly_minor: number;
+          price_yearly_minor: number;
+        }>(
+          `SELECT id, code, name, price_monthly_minor, price_yearly_minor FROM subscription_plans WHERE id = $1 AND is_active = true LIMIT 1`,
+          [dto.planId]
+        );
+      } else if (dto.planCode) {
+        planRes = await client.query<{
+          id: string;
+          code: string;
+          name: string;
+          price_monthly_minor: number;
+          price_yearly_minor: number;
+        }>(
+          `SELECT id, code, name, price_monthly_minor, price_yearly_minor FROM subscription_plans WHERE UPPER(code) = UPPER($1) AND is_active = true LIMIT 1`,
+          [dto.planCode.trim()]
+        );
+      } else {
+        planRes = await client.query<{
+          id: string;
+          code: string;
+          name: string;
+          price_monthly_minor: number;
+          price_yearly_minor: number;
+        }>(
+          `SELECT id, code, name, price_monthly_minor, price_yearly_minor FROM subscription_plans WHERE code = 'FREE' AND is_active = true LIMIT 1`
+        );
+      }
+
+      if ((dto.planId || dto.planCode) && planRes.rows.length === 0) {
+        throw new BadRequestException('Selected subscription plan is invalid or inactive.');
+      }
+
+      let assignedPlanCode = 'FREE';
+      let assignedPlanName = 'Free';
+      if (planRes.rows.length > 0) {
+        const chosenPlan = planRes.rows[0];
+        assignedPlanCode = chosenPlan.code;
+        assignedPlanName = chosenPlan.name;
+        const effectivePrice =
+          requestedCycle === 'YEARLY'
+            ? Number(chosenPlan.price_yearly_minor)
+            : Number(chosenPlan.price_monthly_minor);
+        const isPaid = effectivePrice > 0;
+        const subStatus = isPaid ? 'TRIAL' : 'ACTIVE';
+        const trialEnd = isPaid
+          ? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+          : null;
+
+        await client.query(
+          `INSERT INTO tenant_subscriptions (
+             tenant_id, plan_id, status, billing_cycle, current_period_start, current_period_end, trial_ends_at
+           ) VALUES ($1, $2, $3, $4, now(), $5, $5)
+           ON CONFLICT (tenant_id) DO NOTHING`,
+          [tenantId, chosenPlan.id, subStatus, requestedCycle, trialEnd]
+        );
+      }
+
+      // 10. Record Audit Log
       await client.query(
         `INSERT INTO audit_logs (tenant_id, location_id, actor_id, actor_type, action, resource_type, resource_id, details)
-         VALUES ($1::uuid, $2::uuid, $3::uuid, 'TENANT_USER', 'TENANT_REGISTERED', 'tenant', $1::text, $4::jsonb)`,
-        [tenantId, locationId, userId, JSON.stringify({ slug, restaurantName: dto.restaurantName })]
+         VALUES ($1, $2, $3, 'TENANT_USER', 'TENANT_REGISTERED', 'tenant', $4, $5)`,
+        [
+          tenantId,
+          locationId,
+          userId,
+          tenantId,
+          JSON.stringify({
+            slug,
+            restaurantName: dto.restaurantName,
+            planCode: assignedPlanCode,
+            billingCycle: requestedCycle,
+          }),
+        ]
       );
 
-      return this.getMe(userId);
+      // 11. Welcome Notification for the Owner
+      await client.query(
+        `INSERT INTO user_notifications (tenant_id, location_id, user_id, category, title, body, action_url)
+         VALUES ($1, $2, $3, 'SUBSCRIPTION', $4, $5, '/owner/dashboard')`,
+        [
+          tenantId,
+          locationId,
+          userId,
+          `Welcome to The Bistro OS (${assignedPlanName} plan)`,
+          `Your restaurant "${dto.restaurantName.trim()}" is active on the ${assignedPlanName} plan. Configure your menu and table QR codes to start taking orders.`,
+        ]
+      );
     });
+
+    return this.getMe(userId);
+  }
+
+  /**
+   * Public active subscription plans for registration onboarding
+   */
+  async listPublicPlans() {
+    const res = await this.db.query(
+      `SELECT id, code, name, description, price_monthly_minor, price_yearly_minor,
+              currency, max_outlets, max_staff_users, max_menu_items, entitlements, sort_order
+       FROM subscription_plans
+       WHERE is_active = true
+       ORDER BY sort_order ASC, price_monthly_minor ASC`
+    );
+
+    return res.rows.map((r) => ({
+      id: r.id,
+      code: r.code,
+      name: r.name,
+      description: r.description ?? null,
+      priceMonthlyMinor: Number(r.price_monthly_minor),
+      priceYearlyMinor: Number(r.price_yearly_minor),
+      currency: r.currency || 'INR',
+      maxOutlets: r.max_outlets !== null ? Number(r.max_outlets) : null,
+      maxStaffUsers: r.max_staff_users !== null ? Number(r.max_staff_users) : null,
+      maxMenuItems: r.max_menu_items !== null ? Number(r.max_menu_items) : null,
+      entitlements: r.entitlements || {},
+      isActive: true,
+      sortOrder: Number(r.sort_order ?? 0),
+      subscriberCount: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }));
   }
 
   /**

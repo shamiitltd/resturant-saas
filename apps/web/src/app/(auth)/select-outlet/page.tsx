@@ -16,13 +16,11 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
-  ChevronDown,
-  Building2,
   ChefHat,
   UtensilsCrossed,
   LogOut,
 } from 'lucide-react';
-import type { AuthMeResponseDto, ActiveMembershipDto } from '@restaurant-saas/contracts';
+import type { AuthMeResponseDto } from '@restaurant-saas/contracts';
 
 const SELECT_WORKSPACE_FEATURES = [
   { icon: Store, label: 'Switch between restaurants' },
@@ -232,11 +230,11 @@ export default function SelectOutletPage() {
       if (roleLower.includes('owner') || roleLower.includes('admin')) {
         router.push('/owner/dashboard');
       } else if (roleLower.includes('chef')) {
-        router.push('/staff/kitchen');
+        router.push('/kitchen');
       } else if (roleLower.includes('waiter')) {
-        router.push('/staff/waiter');
+        router.push('/waiter');
       } else {
-        router.push('/staff/reception');
+        router.push('/reception');
       }
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to activate workspace context.');
@@ -250,7 +248,7 @@ export default function SelectOutletPage() {
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-[#F8FAFC]">
+    <div className="flex min-h-screen w-full bg-[#F7F6F2]">
       {/* Left Branded Hero Panel (Exact Match to 06-select-restaurant-outlet.png) */}
       <AuthHeroPanel
         className="hidden lg:flex lg:w-[42%] xl:w-[38%]"
@@ -266,26 +264,26 @@ export default function SelectOutletPage() {
         {/* Top Header Row with User Avatar Chip */}
         <div className="flex items-center justify-between pb-8 border-b border-slate-100">
           <div className="lg:hidden flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#FF4500] to-[#FF6B35] text-white font-bold text-sm shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E04F00] text-white font-semibold text-sm">
               BO
             </div>
             <span className="font-bold text-slate-900 text-sm">The Bistro OS</span>
           </div>
 
           <div className="ml-auto flex items-center gap-3">
-            <div className="flex items-center gap-3 bg-white px-3.5 py-1.5 rounded-full border border-slate-200 shadow-xs">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#DCE8FF] text-[#0038FF] font-bold text-xs">
+            <div className="flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-lg border border-[#E5E1D8]">
+              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#FBF0EB] text-[#C84B1F] font-semibold text-xs">
                 {userInitials}
               </div>
               <div className="text-left">
-                <p className="text-xs font-bold text-slate-900 leading-tight">{userName}</p>
-                <p className="text-[11px] text-slate-500 leading-tight">{userRole}</p>
+                <p className="text-xs font-medium text-[#161513] leading-tight">{userName}</p>
+                <p className="text-[11px] text-[#7A756D] leading-tight">{userRole}</p>
               </div>
               <button
                 type="button"
                 onClick={handleSignOut}
                 title="Sign out"
-                className="text-slate-400 hover:text-red-600 transition ml-1"
+                className="text-[#7A756D] hover:text-[#991B1B] transition ml-1"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -296,7 +294,7 @@ export default function SelectOutletPage() {
         {/* Main Content Body */}
         <div className="max-w-4xl w-full my-auto py-6">
           <div>
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-3xl font-semibold text-slate-900 tracking-tight">
               Select Restaurant & Outlet
             </h1>
             <p className="mt-1 text-sm text-slate-500">

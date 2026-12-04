@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ChefHat, ClipboardList, User, Receipt, MapPin, LogOut } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { fetchWithAuth } from '@/lib/api';
+import { NotificationBell } from '@/components/NotificationBell';
 import type { AuthMeResponseDto } from '@restaurant-saas/contracts';
 
 interface StationLink {
@@ -17,25 +18,25 @@ interface StationLink {
 
 const ALL_STATIONS: StationLink[] = [
   {
-    href: '/staff/reception',
+    href: '/reception',
     label: 'Reception',
     icon: ClipboardList,
     roles: ['RECEPTIONIST', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
   },
   {
-    href: '/staff/billing',
+    href: '/billing',
     label: 'Billing',
     icon: Receipt,
     roles: ['RECEPTIONIST', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
   },
   {
-    href: '/staff/kitchen',
+    href: '/kitchen',
     label: 'KDS',
     icon: ChefHat,
     roles: ['CHEF', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
   },
   {
-    href: '/staff/waiter',
+    href: '/waiter',
     label: 'Waiter',
     icon: User,
     roles: ['WAITER', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
@@ -107,18 +108,18 @@ export default function StaffLayout({
         // Enforce RBAC station routing:
         // If user is a CHEF, they cannot access /staff/reception or /staff/waiter
         if (role === 'CHEF') {
-          if (pathname.includes('/reception') || pathname.includes('/waiter')) {
-            router.replace('/staff/kitchen');
+          if (pathname.includes('/reception') || pathname.includes('/waiter') || pathname.includes('/billing')) {
+            router.replace('/kitchen');
             return;
           }
         } else if (role === 'WAITER') {
-          if (pathname.includes('/kitchen') || pathname.includes('/reception')) {
-            router.replace('/staff/waiter');
+          if (pathname.includes('/kitchen') || pathname.includes('/reception') || pathname.includes('/billing')) {
+            router.replace('/waiter');
             return;
           }
         } else if (role === 'RECEPTIONIST') {
           if (pathname.includes('/kitchen')) {
-            router.replace('/staff/reception');
+            router.replace('/reception');
             return;
           }
         }
@@ -139,27 +140,29 @@ export default function StaffLayout({
   };
 
   const isCurrentActive = (href: string) => {
-    if (href === '/staff/kitchen' && (pathname === '/kitchen' || pathname === '/staff/kitchen')) return true;
-    if (href === '/staff/reception' && (pathname === '/reception' || pathname === '/staff/reception')) return true;
-    if (href === '/staff/billing' && (pathname === '/billing' || pathname === '/staff/billing')) return true;
-    if (href === '/staff/waiter' && (pathname === '/waiter' || pathname === '/staff/waiter')) return true;
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F6F2] text-xs text-[#7A756D]">
+        Verifying station access...
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100">
-      {/* High-density Operational Top Bar */}
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 shadow-xs">
-        <div className="flex items-center gap-6">
-          <Link href={allowedStations[0]?.href || '/staff/kitchen'} className="flex items-center gap-2">
-            <span className="rounded-md bg-orange-600 px-2 py-0.5 text-xs font-black tracking-wider text-white">
+    <div className="flex min-h-screen flex-col bg-[#F7F6F2] text-[#161513]">
+      <header className="sticky top-0 z-40 flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-b border-[#E5E1D8] bg-white px-4 py-2 sm:px-6">
+        <div className="flex items-center gap-4 overflow-x-auto scrollbar-none">
+          <Link href={allowedStations[0]?.href || '/kitchen'} className="flex items-center gap-2 shrink-0">
+            <span className="rounded-md bg-[#171614] px-2 py-0.5 font-mono-code text-[11px] font-medium text-white">
               OPS
             </span>
-            <span className="font-bold text-slate-900 text-sm hidden sm:inline">Staff Operations</span>
+            <span className="font-semibold text-[#161513] text-sm hidden sm:inline">Floor &amp; Kitchen</span>
           </Link>
 
-          {/* Quick Station Navigation (Filtered by Staff Role) */}
-          <nav className="flex items-center gap-1.5 text-xs font-semibold">
+          <nav className="flex items-center gap-1 rounded-lg border border-[#E5E1D8] bg-[#EFECE6] p-1 text-xs font-medium">
             {allowedStations.map((station) => {
               const Icon = station.icon;
               const active = isCurrentActive(station.href);
@@ -167,13 +170,13 @@ export default function StaffLayout({
                 <Link
                   key={station.href}
                   href={station.href}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-orange-50 text-orange-600 font-bold border border-orange-200'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      ? 'bg-white text-[#C84B1F] shadow-2xs'
+                      : 'text-[#524F49] hover:text-[#161513]'
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-3.5 w-3.5" />
                   <span>{station.label}</span>
                 </Link>
               );
@@ -181,35 +184,37 @@ export default function StaffLayout({
           </nav>
         </div>
 
-        {/* Branch Context, User Role & Actions */}
-        <div className="flex items-center gap-3">
-          <div className="hidden lg:flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
-            <MapPin className="h-3.5 w-3.5 text-orange-600" />
+        <div className="flex items-center gap-2.5 ml-auto">
+          <div className="hidden lg:flex items-center gap-1.5 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-2.5 py-1 text-xs font-medium text-[#524F49]">
+            <MapPin className="h-3.5 w-3.5 text-[#C84B1F]" />
             <span className="truncate max-w-[140px]">{outletName}</span>
           </div>
 
-          {/* Role Badge */}
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 border border-slate-200 uppercase tracking-wider">
+          <span className="rounded-md border border-[#E5E1D8] bg-[#EFECE6] px-2 py-0.5 font-mono-code text-[11px] font-medium text-[#524F49] uppercase">
             {userRole}
           </span>
 
-          <span className="text-xs font-medium text-slate-600 hidden md:inline">
+          <span className="text-xs font-medium text-[#524F49] hidden md:inline">
             {userName}
           </span>
+
+          <NotificationBell accent="ember" />
 
           <button
             type="button"
             onClick={handleSignOut}
             title="Sign out"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+            aria-label="Sign out"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E1D8] bg-white text-[#524F49] hover:bg-[#EFECE6] hover:text-[#161513] transition-colors"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
       </header>
 
-      {/* Main Operational Area */}
-      <main className="flex-1 p-4 sm:p-6">{children}</main>
+      <main className="flex-1 p-4 sm:p-6 overflow-y-auto scrollbar-sleek">
+        <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+      </main>
     </div>
   );
 }

@@ -71,3 +71,24 @@ References 104–113 (confirmed from the current design sequence):
 | `03-owner/11-restaurant-profile-settings.png` | Branch Billing & UPI Payment Settings | Owner / Manager | `/owner/settings` | `GET /v1/owner/payment-settings`, `PUT /v1/owner/payment-settings` | **Implemented** |
 | `03-owner/23-branch-specific-configuration.png` | Outlet Payment & Tax Configuration | Owner / Manager | `/owner/settings` | `GET /v1/owner/payment-settings`, `PUT /v1/owner/payment-settings` | **Implemented** |
 | `01-customer/04-order-tracking-desktop.png` | Customer Consolidated Bill & UPI Reference Submission | Diner | `/[tenantSlug]/order/[orderId]` | `GET /v1/customer/sessions/:token/bill`, `POST /v1/customer/sessions/:token/bill/payment-reference` | **Implemented** |
+
+## Implemented Owner Table & QR Management Screens (Phase F)
+| Ref/Asset | Screen Name | Role | Route | Backend API Dependency | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `03-owner/06-tables-floor-plans-reservations.png` | Tables & Section Overview | Owner / Manager | `/owner/tables` | `GET /v1/owner/tables` | **Implemented** |
+| `03-owner/40-table-floor-plan-management.png` | Table Management & Inspector | Owner / Manager | `/owner/tables` | `POST /v1/owner/tables`, `PATCH /v1/owner/tables/:id`, `DELETE /v1/owner/tables/:id` | **Implemented** |
+| `03-owner/41-table-configuration-qr-code.png` | Table Configuration & QR Code Standee | Owner / Manager | `/owner/tables` | `POST /v1/owner/tables/:id/rotate-qr` | **Implemented** |
+
+## Implemented Offers, Coupons & Promotions Screens (Phase G)
+| Ref/Asset | Screen Name | Role | Route | Backend API Dependency | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `03-owner/07-offers-coupons-promotions.png` | Offers, Coupons & Promotions | Owner / Manager | `/owner/offers` | `GET /v1/owner/offers`, `PATCH /v1/owner/offers/:id`, `DELETE /v1/owner/offers/:id` | **Implemented** |
+| `03-owner/19-offer-discount-creation.png` | Offer / Discount Creation Modal | Owner / Manager | `/owner/offers` | `POST /v1/owner/offers` | **Implemented** |
+
+## Implemented Super Admin Platform Console Screens (Phase H)
+| Ref/Asset | Screen Name | Role | Route | Backend API Dependency | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `04-super-admin/01-platform-dashboard.png` | Platform Overview Dashboard | Super Admin | `/admin/dashboard` | `GET /v1/platform/dashboard` | **Implemented** |
+| `04-super-admin/02-tenant-restaurant-management.png` | Tenant & Restaurant Management | Super Admin | `/admin/tenants` | `GET /v1/platform/tenants`, `POST /v1/platform/tenants`, `PATCH /v1/platform/tenants/:id/status`, `PATCH /v1/platform/tenants/:id/subscription` | **Implemented** |
+| `04-super-admin/05-subscription-plans-entitlements.png` | Subscription Plans & Entitlements | Super Admin | `/admin/subscriptions` | `GET /v1/platform/plans`, `POST /v1/platform/plans`, `PATCH /v1/platform/plans/:id` | **Implemented** |
+| `04-super-admin/11-audit-logs-platform-activity.png` | Platform Audit Logs | Super Admin | `/admin/audit` | `GET /v1/platform/audit-logs` | **Implemented** |

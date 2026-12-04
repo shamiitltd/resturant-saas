@@ -16,7 +16,9 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api';
+import { CustomSelect } from '@/components/CustomSelect';
 import { UpiQrCode } from '@/components/UpiQrCode';
+import { LoadingState } from '@/components/ui';
 import type {
   AuthMeResponseDto,
   RestaurantPaymentSettingsDto,
@@ -185,49 +187,37 @@ export default function OwnerSettingsPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#FD5001]" />
-      </div>
-    );
+    return <LoadingState label="Loading branch billing settings..." />;
   }
 
   return (
     <div className="space-y-6 max-w-6xl">
-      {/* Header matching 03-owner/11-restaurant-profile-settings.png & 23-branch-specific-configuration.png */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FEDFCE] text-[#FD5001]">
-            <Settings className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              Branch Billing &amp; UPI Payment Settings
-            </h1>
-            <p className="text-xs text-slate-500">
-              Configure {tenantName}&apos;s direct-to-restaurant UPI QR, payment methods, and tax rate per branch.
-            </p>
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[#E5E1D8] pb-4">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#161513]">
+            Branch Billing &amp; Payment Settings
+          </h1>
+          <p className="mt-0.5 text-xs text-[#7A756D]">
+            Configure {tenantName}&apos;s direct-to-restaurant UPI QR, accepted payment methods, and tax rate per branch.
+          </p>
         </div>
 
         {locations.length > 0 && (
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs">
-            <Building2 className="h-4 w-4 text-[#FD5001]" />
-            <label htmlFor="branch-select" className="text-xs font-bold text-slate-600">
-              Outlet:
-            </label>
-            <select
-              id="branch-select"
-              value={selectedLocationId}
-              onChange={(e) => loadSettingsForLocation(e.target.value)}
-              className="bg-transparent text-xs font-bold text-slate-900 focus:outline-none"
-            >
-              {locations.map((loc) => (
-                <option key={loc.id} value={loc.id}>
-                  {loc.name} ({loc.code})
-                </option>
-              ))}
-            </select>
+          <div className="flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-[#C84B1F] shrink-0" />
+            <div className="w-52">
+              <CustomSelect
+                ariaLabel="Select outlet"
+                variant="ember"
+                size="sm"
+                value={selectedLocationId}
+                onChange={(val) => loadSettingsForLocation(val)}
+                options={locations.map((loc) => ({
+                  value: loc.id,
+                  label: `${loc.name} (${loc.code})`,
+                }))}
+              />
+            </div>
           </div>
         )}
       </div>
@@ -260,10 +250,10 @@ export default function OwnerSettingsPage() {
         {/* Left/Main Form */}
         <div className="lg:col-span-8 space-y-6">
           {/* Direct Restaurant UPI QR Configuration */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
-                <h2 className="text-base font-extrabold text-slate-900">
+                <h2 className="text-base font-semibold text-slate-900">
                   Direct Restaurant UPI QR
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -278,7 +268,7 @@ export default function OwnerSettingsPage() {
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="h-4 w-4 accent-[#FD5001]"
+                  className="h-4 w-4 accent-[#C84B1F]"
                 />
               </label>
             </div>
@@ -294,7 +284,7 @@ export default function OwnerSettingsPage() {
                   value={upiId}
                   onChange={(e) => setUpiId(e.target.value)}
                   placeholder="e.g. spicegarden@okicici"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 focus:border-[#FD5001] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E5E1D8] px-3 py-2.5 text-sm text-slate-900 focus:border-[#C84B1F] focus:outline-none"
                 />
               </div>
 
@@ -311,7 +301,7 @@ export default function OwnerSettingsPage() {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="e.g. Spice Garden Hospitality"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 focus:border-[#FD5001] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E5E1D8] px-3 py-2.5 text-sm text-slate-900 focus:border-[#C84B1F] focus:outline-none"
                 />
               </div>
             </div>
@@ -326,7 +316,7 @@ export default function OwnerSettingsPage() {
                 value={qrAssetUrl}
                 onChange={(e) => setQrAssetUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 focus:border-[#FD5001] focus:outline-none"
+                className="w-full rounded-xl border border-[#E5E1D8] px-3 py-2.5 text-sm text-slate-900 focus:border-[#C84B1F] focus:outline-none"
               />
             </div>
 
@@ -343,16 +333,16 @@ export default function OwnerSettingsPage() {
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
                 placeholder="Scan with GPay / PhonePe / Paytm and enter your 12-digit UTR reference."
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-[#FD5001] focus:outline-none"
+                className="w-full rounded-xl border border-[#E5E1D8] px-3 py-2 text-sm text-slate-900 focus:border-[#C84B1F] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Billing & Tax Configuration (matching 03-owner/23-branch-specific-configuration.png) */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Percent className="h-4 w-4 text-[#FD5001]" />
-              <h2 className="text-base font-extrabold text-slate-900">Billing &amp; Tax Rate</h2>
+              <Percent className="h-4 w-4 text-[#C84B1F]" />
+              <h2 className="text-base font-semibold text-slate-900">Billing &amp; Tax Rate</h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
@@ -369,7 +359,7 @@ export default function OwnerSettingsPage() {
                   value={taxRateInput}
                   onChange={(e) => setTaxRateInput(e.target.value)}
                   placeholder="e.g. 5.00"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 focus:border-[#FD5001] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E5E1D8] px-3 py-2.5 text-sm text-slate-900 focus:border-[#C84B1F] focus:outline-none"
                 />
               </div>
               <p className="text-xs text-slate-500">
@@ -379,8 +369,8 @@ export default function OwnerSettingsPage() {
           </div>
 
           {/* Accepted Payment Methods */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-base font-extrabold text-slate-900">Accepted Payment Channels</h2>
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-sm space-y-4">
+            <h2 className="text-base font-semibold text-slate-900">Accepted Payment Channels</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {METHOD_OPTIONS.map((opt) => {
                 const Icon = opt.icon;
@@ -390,19 +380,19 @@ export default function OwnerSettingsPage() {
                     key={opt.id}
                     className={`flex items-start gap-3 rounded-xl border p-3.5 cursor-pointer transition ${
                       checked
-                        ? 'border-[#FD5001] bg-[#FEDFCE]/25'
-                        : 'border-slate-200 hover:bg-slate-50'
+                        ? 'border-[#C84B1F] bg-[#FEDFCE]/25'
+                        : 'border-[#E5E1D8] hover:bg-slate-50'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleMethod(opt.id)}
-                      className="mt-1 h-4 w-4 accent-[#FD5001]"
+                      className="mt-1 h-4 w-4 accent-[#C84B1F]"
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                        <Icon className="h-3.5 w-3.5 text-[#FD5001]" />
+                        <Icon className="h-3.5 w-3.5 text-[#C84B1F]" />
                         <span>{opt.label}</span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-slate-500">{opt.description}</p>
@@ -417,7 +407,7 @@ export default function OwnerSettingsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FD5001] px-6 py-3 text-sm font-extrabold text-white shadow-md shadow-orange-500/20 hover:bg-[#e14700] transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#C84B1F] px-6 py-3 text-sm font-semibold text-white hover:bg-[#C94700] transition-colors disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               <span>Save Branch Payment Settings</span>
@@ -427,9 +417,9 @@ export default function OwnerSettingsPage() {
 
         {/* Right Live Preview Card */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs text-center space-y-4">
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-5 shadow-sm text-center space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-normal text-slate-500">
                 Customer QR Preview
               </span>
               <span

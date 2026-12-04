@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Restaurant SaaS — Operating & Ordering Platform',
-  description: 'Multi-tenant restaurant ordering, operations and customer engagement platform',
+  title: 'Bistro OS — Restaurant Operations & Dining Platform',
+  description:
+    'Multi-tenant restaurant table QR ordering, kitchen display, billing, and multi-outlet operations.',
 };
 
 export default function RootLayout({
@@ -13,7 +14,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen bg-slate-50 antialiased" suppressHydrationWarning>{children}</body>
+      <body className="min-h-screen bg-[#F7F6F2] text-[#161513] antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

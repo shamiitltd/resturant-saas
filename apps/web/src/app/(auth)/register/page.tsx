@@ -30,8 +30,14 @@ import {
   Loader2,
   X,
   Plus,
+  Check,
+  CreditCard,
 } from 'lucide-react';
-import type { RegisterOwnerRequestDto, AuthMeResponseDto } from '@restaurant-saas/contracts';
+import type {
+  RegisterOwnerRequestDto,
+  AuthMeResponseDto,
+  SubscriptionPlanDto,
+} from '@restaurant-saas/contracts';
 
 const REGISTER_HERO_FEATURES = [
   { icon: CheckCircle2, label: 'Online Orders & Table Management' },
@@ -108,7 +114,14 @@ export default function RegisterOwnerPage() {
   const [email, setEmail] = useState('');
   const [designation, setDesignation] = useState('Owner / Founder');
 
-  // Step 3: Password
+  // Step 3: Subscription Plan Selection
+  const [plans, setPlans] = useState<SubscriptionPlanDto[]>([]);
+  const [plansLoading, setPlansLoading] = useState(true);
+  const [plansError, setPlansError] = useState<string | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('');
+  const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY');
+
+  // Step 4: Password
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -116,8 +129,27 @@ export default function RegisterOwnerPage() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const loadPlans = async () => {
+    setPlansLoading(true);
+    setPlansError(null);
+    try {
+      const list = await publicFetch<SubscriptionPlanDto[]>('/v1/auth/plans');
+      setPlans(list);
+      if (list.length > 0 && !selectedPlanId) {
+        const starter = list.find((p) => p.code === 'STARTER') || list[0];
+        setSelectedPlanId(starter.id);
+      }
+    } catch (err: any) {
+      setPlansError(err.message || 'Unable to load subscription plans.');
+    } finally {
+      setPlansLoading(false);
+    }
+  };
+
   useEffect(() => {
     setMounted(true);
+    loadPlans();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const slugify = (text: string) => {
@@ -186,6 +218,14 @@ export default function RegisterOwnerPage() {
     }
 
     if (currentStep === 3) {
+      if (!selectedPlanId) {
+        setErrorMessage('Please select a subscription plan to continue.');
+        return false;
+      }
+      return true;
+    }
+
+    if (currentStep === 4) {
       if (!password || password.length < 8) {
         setErrorMessage('Password must be at least 8 characters.');
         return false;
@@ -202,7 +242,7 @@ export default function RegisterOwnerPage() {
 
   const handleNext = () => {
     if (validateStep(step)) {
-      setStep((prev) => Math.min(prev + 1, 4));
+      setStep((prev) => Math.min(prev + 1, 5));
     }
   };
 
@@ -211,9 +251,11 @@ export default function RegisterOwnerPage() {
     setStep((prev) => Math.max(prev - 1, 1));
   };
 
+  const selectedPlan = plans.find((p) => p.id === selectedPlanId) || null;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateStep(3)) return;
+    if (!validateStep(3) || !validateStep(4)) return;
 
     setErrorMessage(null);
     setLoading(true);
@@ -282,6 +324,9 @@ export default function RegisterOwnerPage() {
         primaryOutletName: `${restaurantName.trim()} (Main Outlet)`,
         timezone: 'Asia/Kolkata',
         phone: formattedPhone,
+        planId: selectedPlan?.id || undefined,
+        planCode: selectedPlan?.code || undefined,
+        billingCycle,
       };
 
       if (!session) {
@@ -315,7 +360,7 @@ export default function RegisterOwnerPage() {
   };
 
   return (
-    <div className="flex min-h-screen lg:h-screen lg:overflow-hidden w-full bg-[#F8FAFC]">
+    <div className="flex min-h-screen lg:h-screen lg:overflow-hidden w-full bg-[#F7F6F2]">
       {/* Left Branded Hero Panel */}
       <AuthHeroPanel
         className="hidden lg:flex lg:w-[32%] xl:w-[28%] shrink-0"
@@ -335,7 +380,7 @@ export default function RegisterOwnerPage() {
         <div className="mx-auto w-full max-w-4xl flex flex-col justify-center my-auto">
           {/* Page Heading — Compact */}
           <div className="mb-2.5 sm:mb-3">
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
               Create Your Restaurant Account
             </h1>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -344,19 +389,20 @@ export default function RegisterOwnerPage() {
           </div>
 
           {/* Stepper Navigation — Compact Single Row */}
-          <div className="mb-3 sm:mb-4 flex items-center justify-between max-w-xl">
+          <div className="mb-3 sm:mb-4 flex items-center justify-between max-w-2xl">
             {[
-              { num: 1, label: 'Business Details' },
-              { num: 2, label: 'Owner Details' },
-              { num: 3, label: 'Set Password' },
-              { num: 4, label: 'Review' },
+              { num: 1, label: 'Business' },
+              { num: 2, label: 'Owner' },
+              { num: 3, label: 'Plan' },
+              { num: 4, label: 'Password' },
+              { num: 5, label: 'Review' },
             ].map((s, idx, arr) => (
               <React.Fragment key={s.num}>
                 <div className="flex items-center gap-2">
                   <div
                     className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition ${
                       step >= s.num
-                        ? 'bg-[#0038FF] text-white shadow-xs'
+                        ? 'bg-[#C84B1F] text-white shadow-xs'
                         : 'border-2 border-slate-300 text-slate-500 bg-white'
                     }`}
                   >
@@ -373,7 +419,7 @@ export default function RegisterOwnerPage() {
                 {idx < arr.length - 1 && (
                   <div
                     className={`h-0.5 flex-1 mx-2.5 rounded transition ${
-                      step > s.num ? 'bg-[#0038FF]' : 'bg-slate-200'
+                      step > s.num ? 'bg-[#C84B1F]' : 'bg-slate-200'
                     }`}
                   />
                 )}
@@ -414,7 +460,7 @@ export default function RegisterOwnerPage() {
                             value={restaurantName}
                             onChange={handleNameChange}
                             placeholder="e.g. Spice Garden Restaurant"
-                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/20 transition"
                           />
                         </div>
                       </div>
@@ -423,7 +469,7 @@ export default function RegisterOwnerPage() {
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Business Type <span className="text-red-500">*</span>
                         </label>
-                        <CustomSelect
+                        <CustomSelect variant="ember"
                           value={businessType}
                           onChange={setBusinessType}
                           options={BUSINESS_TYPES}
@@ -441,7 +487,7 @@ export default function RegisterOwnerPage() {
                           {cuisines.map((c) => (
                             <span
                               key={c}
-                              className="inline-flex items-center gap-1 rounded-md bg-[#EEF4FF] px-2 py-0.5 text-xs font-semibold text-[#0038FF] border border-[#0038FF]/20"
+                              className="inline-flex items-center gap-1 rounded-md bg-[#FBF0EB] px-2 py-0.5 text-xs font-semibold text-[#C84B1F] border border-[#C84B1F]/20"
                             >
                               <span>{c}</span>
                               <button
@@ -479,7 +525,7 @@ export default function RegisterOwnerPage() {
                                   key={pc}
                                   type="button"
                                   onClick={() => addCuisine(pc)}
-                                  className="text-[10px] font-medium text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-[#0038FF] rounded px-1.5 py-0.5 transition"
+                                  className="text-[10px] font-medium text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-[#C84B1F] rounded px-1.5 py-0.5 transition"
                                 >
                                   + {pc}
                                 </button>
@@ -492,7 +538,7 @@ export default function RegisterOwnerPage() {
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Number of Outlets <span className="text-red-500">*</span>
                         </label>
-                        <CustomSelect
+                        <CustomSelect variant="ember"
                           value={outletsCount}
                           onChange={setOutletsCount}
                           options={OUTLET_OPTIONS}
@@ -513,7 +559,7 @@ export default function RegisterOwnerPage() {
                           value={address}
                           onChange={(e) => setAddress(e.target.value)}
                           placeholder="e.g. Sector 8, Pitampura, New Delhi – 110034"
-                          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+                          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/20 transition"
                         />
                       </div>
                     </div>
@@ -523,7 +569,7 @@ export default function RegisterOwnerPage() {
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Country <span className="text-red-500">*</span>
                         </label>
-                        <CustomSelect
+                        <CustomSelect variant="ember"
                           value={country}
                           onChange={setCountry}
                           options={COUNTRY_OPTIONS}
@@ -551,15 +597,15 @@ export default function RegisterOwnerPage() {
                           type="checkbox"
                           checked={agreeTerms}
                           onChange={(e) => setAgreeTerms(e.target.checked)}
-                          className="h-4 w-4 rounded border-slate-300 text-[#0038FF] focus:ring-[#0038FF]"
+                          className="h-4 w-4 rounded border-slate-300 text-[#C84B1F] focus:ring-[#C84B1F]"
                         />
                         <span className="text-xs text-slate-600">
                           I agree to the{' '}
-                          <a href="#" className="font-semibold text-[#0038FF] underline">
+                          <a href="#" className="font-semibold text-[#C84B1F] underline">
                             Terms
                           </a>{' '}
                           &{' '}
-                          <a href="#" className="font-semibold text-[#0038FF] underline">
+                          <a href="#" className="font-semibold text-[#C84B1F] underline">
                             Privacy Policy
                           </a>
                         </span>
@@ -568,7 +614,7 @@ export default function RegisterOwnerPage() {
                       <button
                         type="button"
                         onClick={handleNext}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0038FF] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#002ED6] transition"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#AC3D16] transition"
                       >
                         <span>Continue</span>
                         <ArrowRight className="h-4 w-4" />
@@ -598,7 +644,7 @@ export default function RegisterOwnerPage() {
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             placeholder="e.g. Raghav Aggarwal"
-                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/20 transition"
                           />
                         </div>
                       </div>
@@ -607,7 +653,7 @@ export default function RegisterOwnerPage() {
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Designation / Role
                         </label>
-                        <CustomSelect
+                        <CustomSelect variant="ember"
                           value={designation}
                           onChange={setDesignation}
                           options={DESIGNATION_OPTIONS}
@@ -628,7 +674,7 @@ export default function RegisterOwnerPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="e.g. raghavagg2005@gmail.com"
-                          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+                          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/20 transition"
                         />
                       </div>
                     </div>
@@ -646,7 +692,7 @@ export default function RegisterOwnerPage() {
                       <button
                         type="button"
                         onClick={handleNext}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0038FF] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#002ED6] transition"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#AC3D16] transition"
                       >
                         <span>Continue</span>
                         <ArrowRight className="h-4 w-4" />
@@ -655,8 +701,167 @@ export default function RegisterOwnerPage() {
                   </div>
                 )}
 
-                {/* STEP 3: Password */}
+                {/* STEP 3: Choose Plan */}
                 {step === 3 && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                      <div>
+                        <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+                          Choose Your Plan
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Paid plans include a 14-day free trial. You can change plans anytime.
+                        </p>
+                      </div>
+                      <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setBillingCycle('MONTHLY')}
+                          className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                            billingCycle === 'MONTHLY'
+                              ? 'bg-white text-slate-900 shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Monthly
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBillingCycle('YEARLY')}
+                          className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                            billingCycle === 'YEARLY'
+                              ? 'bg-white text-slate-900 shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Yearly
+                        </button>
+                      </div>
+                    </div>
+
+                    {plansLoading ? (
+                      <div className="flex h-40 items-center justify-center text-xs text-slate-500">
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#C84B1F]" />
+                        Loading available plans...
+                      </div>
+                    ) : plansError ? (
+                      <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-center text-xs text-rose-800">
+                        <p>{plansError}</p>
+                        <button
+                          type="button"
+                          onClick={loadPlans}
+                          className="mt-2 rounded-lg bg-rose-600 px-3 py-1.5 font-medium text-white"
+                        >
+                          Retry
+                        </button>
+                      </div>
+                    ) : plans.length === 0 ? (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-600">
+                        <p>No active subscription plans are currently available.</p>
+                        <button
+                          type="button"
+                          onClick={loadPlans}
+                          className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-800"
+                        >
+                          Reload plans
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 max-h-[300px] overflow-y-auto pr-1">
+                        {plans.map((plan) => {
+                          const isSelected = plan.id === selectedPlanId;
+                          const priceMinor =
+                            billingCycle === 'YEARLY'
+                              ? plan.priceYearlyMinor
+                              : plan.priceMonthlyMinor;
+                          const priceLabel = new Intl.NumberFormat('en-IN', {
+                            style: 'currency',
+                            currency: plan.currency || 'INR',
+                            maximumFractionDigits: 0,
+                          }).format(priceMinor / 100);
+                          return (
+                            <button
+                              key={plan.id}
+                              type="button"
+                              onClick={() => setSelectedPlanId(plan.id)}
+                              aria-pressed={isSelected}
+                              className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-colors ${
+                                isSelected
+                                  ? 'border-[#C84B1F] bg-[#FBF0EB]/50 ring-2 ring-[#C84B1F]/20'
+                                  : 'border-slate-200 bg-white hover:border-slate-300'
+                              }`}
+                            >
+                              <div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-slate-900">
+                                    {plan.name}
+                                  </span>
+                                  <span
+                                    className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                                      isSelected
+                                        ? 'border-[#C84B1F] bg-[#C84B1F] text-white'
+                                        : 'border-slate-300 bg-white'
+                                    }`}
+                                  >
+                                    {isSelected && <Check className="h-2.5 w-2.5" strokeWidth={2.5} />}
+                                  </span>
+                                </div>
+                                <div className="mt-1.5 flex items-baseline gap-1">
+                                  <span className="font-mono text-lg font-semibold tabular-nums text-slate-900">
+                                    {priceLabel}
+                                  </span>
+                                  <span className="text-[11px] text-slate-500">
+                                    / {billingCycle === 'YEARLY' ? 'yr' : 'mo'}
+                                  </span>
+                                  {priceMinor > 0 && (
+                                    <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                                      14-day trial
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-1 text-[11px] text-slate-500 line-clamp-2">
+                                  {plan.description}
+                                </p>
+                              </div>
+
+                              <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-600">
+                                <span>{plan.maxOutlets ?? 'Unlimited'} outlets</span>
+                                <span>•</span>
+                                <span>{plan.maxStaffUsers ?? 'Unlimited'} staff</span>
+                                <span>•</span>
+                                <span>{plan.maxMenuItems ?? 'Unlimited'} items</span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="pt-3 flex items-center justify-between border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={handleBack}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>Back</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        disabled={plansLoading || !selectedPlanId}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#AC3D16] transition-colors disabled:opacity-50"
+                      >
+                        <span>Continue</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 4: Password */}
+                {step === 4 && (
                   <div className="space-y-3.5">
                     <div className="border-b border-slate-100 pb-2">
                       <h2 className="text-sm sm:text-base font-bold text-slate-900">Set Secure Password</h2>
@@ -677,7 +882,7 @@ export default function RegisterOwnerPage() {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="At least 8 characters"
-                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/20 transition"
                           />
                           <button
                             type="button"
@@ -702,7 +907,7 @@ export default function RegisterOwnerPage() {
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             placeholder="Re-enter your password"
-                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/20 transition"
                           />
                         </div>
                       </div>
@@ -727,7 +932,7 @@ export default function RegisterOwnerPage() {
                       <button
                         type="button"
                         onClick={handleNext}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0038FF] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#002ED6] transition"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#AC3D16] transition"
                       >
                         <span>Review Setup</span>
                         <ArrowRight className="h-4 w-4" />
@@ -736,21 +941,30 @@ export default function RegisterOwnerPage() {
                   </div>
                 )}
 
-                {/* STEP 4: Review & Launch */}
-                {step === 4 && (
+                {/* STEP 5: Review & Launch */}
+                {step === 5 && (
                   <div className="space-y-3">
                     <div className="border-b border-slate-100 pb-2">
-                      <h2 className="text-sm sm:text-base font-bold text-slate-900">Review & Launch</h2>
+                      <h2 className="text-sm sm:text-base font-bold text-slate-900">Review &amp; Launch</h2>
                       <p className="text-xs text-slate-500">Confirm your setup details before activating your restaurant account.</p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2 text-xs">
                       <div className="flex justify-between border-b border-slate-200/60 pb-1.5">
                         <span className="text-slate-500">Restaurant:</span>
-                        <span className="font-bold text-slate-900">{restaurantName || 'Not specified'}</span>
+                        <span className="font-semibold text-slate-900">{restaurantName || 'Not specified'}</span>
                       </div>
                       <div className="flex justify-between border-b border-slate-200/60 pb-1.5">
-                        <span className="text-slate-500">Type & Outlets:</span>
+                        <span className="text-slate-500">Selected Plan:</span>
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#C84B1F]">
+                          <CreditCard className="h-3.5 w-3.5" />
+                          {selectedPlan
+                            ? `${selectedPlan.name} (${billingCycle.toLowerCase()})`
+                            : 'Free'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between border-b border-slate-200/60 pb-1.5">
+                        <span className="text-slate-500">Type &amp; Outlets:</span>
                         <span className="font-medium text-slate-900">{businessType} ({outletsCount})</span>
                       </div>
                       <div className="flex justify-between border-b border-slate-200/60 pb-1.5">
@@ -785,7 +999,7 @@ export default function RegisterOwnerPage() {
                         type="button"
                         disabled={loading}
                         onClick={handleSubmit}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#0038FF] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md hover:bg-[#002ED6] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/50 disabled:opacity-60 transition"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#C84B1F] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md hover:bg-[#AC3D16] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/50 disabled:opacity-60 transition"
                       >
                         {loading ? (
                           <>
@@ -827,19 +1041,19 @@ export default function RegisterOwnerPage() {
 
                 <ul className="space-y-2.5 text-xs text-slate-700">
                   <li className="flex items-start gap-2.5">
-                    <Zap className="h-4 w-4 text-[#0038FF] shrink-0 mt-0.5" />
+                    <Zap className="h-4 w-4 text-[#C84B1F] shrink-0 mt-0.5" />
                     <span className="font-medium text-slate-700">Get up and running quickly</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <BarChart2 className="h-4 w-4 text-[#0038FF] shrink-0 mt-0.5" />
+                    <BarChart2 className="h-4 w-4 text-[#C84B1F] shrink-0 mt-0.5" />
                     <span className="font-medium text-slate-700">Manage operations in one place</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <Users2 className="h-4 w-4 text-[#0038FF] shrink-0 mt-0.5" />
+                    <Users2 className="h-4 w-4 text-[#C84B1F] shrink-0 mt-0.5" />
                     <span className="font-medium text-slate-700">Support for single or multi-outlet restaurants</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <Cloud className="h-4 w-4 text-[#0038FF] shrink-0 mt-0.5" />
+                    <Cloud className="h-4 w-4 text-[#C84B1F] shrink-0 mt-0.5" />
                     <span className="font-medium text-slate-700">Secure, scalable and reliable</span>
                   </li>
                 </ul>
@@ -848,12 +1062,12 @@ export default function RegisterOwnerPage() {
               {/* Need Help Footer */}
               <div className="pt-3.5 mt-3.5 border-t border-blue-200/60 text-xs text-slate-600">
                 <div className="flex items-start gap-2">
-                  <Headphones className="h-4 w-4 text-[#0038FF] shrink-0 mt-0.5" />
+                  <Headphones className="h-4 w-4 text-[#C84B1F] shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold text-slate-900">Need help?</span>
                     <p className="mt-0.5 text-[11px] text-slate-600">
                       Contact our support team at{' '}
-                      <a href="mailto:support@thebistroos.com" className="text-[#0038FF] font-medium hover:underline">
+                      <a href="mailto:support@thebistroos.com" className="text-[#C84B1F] font-medium hover:underline">
                         support@thebistroos.com
                       </a>
                     </p>
@@ -866,7 +1080,7 @@ export default function RegisterOwnerPage() {
           {/* Already have an account */}
           <div className="mt-2.5 sm:mt-3 text-center text-xs text-slate-600">
             <span>Already have an account? </span>
-            <Link href="/login" className="font-bold text-[#0038FF] hover:underline">
+            <Link href="/login" className="font-bold text-[#C84B1F] hover:underline">
               Sign in
             </Link>
           </div>

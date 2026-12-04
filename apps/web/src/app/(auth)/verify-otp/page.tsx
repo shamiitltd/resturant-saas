@@ -308,7 +308,7 @@ function VerifyOtpContent() {
   const activeDigits = digits.slice(0, otpLength);
 
   return (
-    <div className="flex min-h-screen lg:h-screen lg:overflow-hidden w-full bg-[#F8FAFC]">
+    <div className="flex min-h-screen w-full bg-[#F7F6F2]">
       {/* Left Branded Hero Panel (Exact Match to 05-email-otp-verification.png) */}
       <AuthHeroPanel
         className="hidden lg:flex lg:w-[45%] xl:w-[42%]"
@@ -320,8 +320,8 @@ function VerifyOtpContent() {
       />
 
       {/* Right Column: Centered Floating Card */}
-      <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 overflow-y-auto lg:overflow-y-hidden">
-        <div className="w-full max-w-[480px] bg-white rounded-3xl p-8 sm:p-10 border border-slate-100 shadow-xl text-center">
+      <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto scrollbar-sleek">
+        <div className="w-full max-w-[460px] bg-white rounded-xl p-7 sm:p-8 border border-[#E5E1D8] text-center">
           {/* Logo Header */}
           <div className="flex justify-center mb-4">
             <BistroLogo theme="dark" size="md" />
@@ -359,8 +359,8 @@ function VerifyOtpContent() {
               onClick={() => switchOtpLength(8)}
               className={`py-1 px-3 text-xs font-semibold rounded-lg transition ${
                 otpLength === 8
-                  ? 'bg-white text-[#0038FF] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-[#C84B1F] shadow-2xs'
+                  : 'text-[#524F49] hover:text-[#161513]'
               }`}
             >
               8-Digit Code
@@ -370,7 +370,7 @@ function VerifyOtpContent() {
               onClick={() => switchOtpLength(6)}
               className={`py-1 px-3 text-xs font-semibold rounded-lg transition ${
                 otpLength === 6
-                  ? 'bg-white text-[#0038FF] shadow-xs'
+                  ? 'bg-white text-[#C84B1F] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -418,8 +418,8 @@ function VerifyOtpContent() {
                       : 'h-13 w-11 sm:h-14 sm:w-12 text-xl'
                   } ${
                     digit
-                      ? 'border-[#0038FF] bg-[#EEF4FF] text-slate-900'
-                      : 'border-slate-200 bg-white text-slate-900 focus:border-[#0038FF] focus:ring-2 focus:ring-[#0038FF]/20'
+                      ? 'border-[#C84B1F] bg-[#FBF0EB] text-slate-900'
+                      : 'border-slate-200 bg-white text-slate-900 focus:border-[#C84B1F] focus:ring-2 focus:ring-[#C84B1F]/20'
                   }`}
                   autoFocus={idx === 0}
                 />
@@ -434,7 +434,7 @@ function VerifyOtpContent() {
                   type="button"
                   onClick={handleResend}
                   disabled={resendLoading}
-                  className="font-bold text-[#0038FF] hover:underline focus:outline-none"
+                  className="font-bold text-[#C84B1F] hover:underline focus:outline-none"
                 >
                   {resendLoading ? 'Sending...' : 'Resend Code'}
                 </button>
@@ -449,7 +449,7 @@ function VerifyOtpContent() {
             <button
               type="submit"
               disabled={loading || activeDigits.join('').length < otpLength}
-              className="w-full py-3.5 px-4 rounded-xl bg-[#0038FF] hover:bg-[#0025C5] text-white text-sm font-semibold shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#0038FF]/40 disabled:opacity-50 transition flex items-center justify-center gap-2"
+              className="w-full py-3.5 px-4 rounded-xl bg-[#C84B1F] hover:bg-[#AC3D16] text-white text-sm font-semibold shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/40 disabled:opacity-50 transition flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>
@@ -502,8 +502,8 @@ export default function VerifyOtpPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen w-full items-center justify-center bg-[#F8FAFC]">
-          <Loader2 className="h-8 w-8 animate-spin text-[#0038FF]" />
+        <div className="flex min-h-screen w-full items-center justify-center bg-[#F7F6F2]">
+          <Loader2 className="h-8 w-8 animate-spin text-[#C84B1F]" />
         </div>
       }
     >

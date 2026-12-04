@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/CustomSelect';
+import { StatTile, SegmentedTabs } from '@/components/ui';
 import {
   BarChart2,
   TrendingUp,
@@ -15,7 +17,6 @@ import {
   Clock,
   Lightbulb,
   CheckCircle2,
-  ChevronDown,
   Trophy,
   Utensils,
   Soup,
@@ -219,19 +220,14 @@ export default function SalesAndAnalyticsPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* 1. Header Section */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#FF4E00] border border-orange-100 shadow-xs">
-            <BarChart2 className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Sales &amp; Analytics
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Live database metrics, branch sales breakdown and verified customer transactions.
-            </p>
-          </div>
+      <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-4 border-b border-[#E5E1D8] pb-4">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#161513]">
+            Sales &amp; Analytics
+          </h1>
+          <p className="mt-0.5 text-xs text-[#7A756D]">
+            Live database metrics, branch sales breakdown, and verified customer transactions.
+          </p>
         </div>
 
         {/* Action Buttons on Right */}
@@ -241,7 +237,7 @@ export default function SalesAndAnalyticsPage() {
             onClick={loadData}
             title="Refresh live data"
             suppressHydrationWarning
-            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+            className="flex items-center justify-center gap-2 rounded-xl border border-[#E5E1D8] bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition"
           >
             <RefreshCw className={`h-4 w-4 text-slate-500 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -250,7 +246,7 @@ export default function SalesAndAnalyticsPage() {
             type="button"
             onClick={handleExport}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-[#E5E1D8] bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition"
           >
             <Download className="h-4 w-4 text-slate-500" />
             <span>Export Report</span>
@@ -259,7 +255,7 @@ export default function SalesAndAnalyticsPage() {
             type="button"
             onClick={() => setActiveTab('export')}
             suppressHydrationWarning
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl border border-[#E5E1D8] bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition"
           >
             <Calendar className="h-4 w-4 text-slate-500" />
             <span>Scheduled Reports</span>
@@ -268,30 +264,19 @@ export default function SalesAndAnalyticsPage() {
       </div>
 
       {/* 2. Sub-Navigation Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs font-bold border-b border-slate-200/80">
-        {[
-          { id: 'overview', label: 'Sales Overview' },
-          { id: 'outlets', label: 'Outlet Performance' },
-          { id: 'channels', label: 'Channel Analytics' },
-          { id: 'menu', label: 'Menu Performance' },
-          { id: 'customers', label: 'Customer Insights' },
-          { id: 'reservations', label: 'Reservations' },
-          { id: 'export', label: 'Export & Schedule' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id as ActiveTab)}
-            className={`whitespace-nowrap rounded-xl px-4 py-2.5 transition ${
-              activeTab === tab.id
-                ? 'bg-[#FF4E00] text-white shadow-xs'
-                : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedTabs
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { key: 'overview', label: 'Sales Overview' },
+          { key: 'outlets', label: 'Outlet Performance' },
+          { key: 'channels', label: 'Channel Analytics' },
+          { key: 'menu', label: 'Menu Performance' },
+          { key: 'customers', label: 'Customer Insights' },
+          { key: 'reservations', label: 'Reservations' },
+          { key: 'export', label: 'Export & Schedule' },
+        ]}
+      />
 
       {/* ========================================================================= */}
       {/* TAB 1: SALES OVERVIEW (100% Real Live Database Data)                      */}
@@ -300,74 +285,20 @@ export default function SalesAndAnalyticsPage() {
         <div className="space-y-6">
           {/* Top 5 Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FF4E00] border border-orange-100 font-extrabold text-lg">
-                ₹
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight block truncate">
-                  ₹{totalSalesFormatted}
-                </span>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">Total Sales</p>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-                <ShoppingBag className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight block">
-                  {totalOrdersCount}
-                </span>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">Total Orders</p>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-                <Users className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight block">
-                  {totalGuestsCount}
-                </span>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">Total Guests</p>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FF4E00] border border-orange-100">
-                <Layers className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight block">
-                  ₹{avgOrderValue.toLocaleString('en-IN')}
-                </span>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">Avg. Order Value</p>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-                <CheckCircle2 className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight block">
-                  {analytics?.completedOrders ?? 0}
-                </span>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">Completed Orders</p>
-              </div>
-            </div>
+            <StatTile label="Total Sales" value={`₹${totalSalesFormatted}`} />
+            <StatTile label="Total Orders" value={totalOrdersCount} />
+            <StatTile label="Total Guests" value={totalGuestsCount} />
+            <StatTile label="Avg. Order Value" value={`₹${avgOrderValue.toLocaleString('en-IN')}`} />
+            <StatTile label="Completed Orders" value={analytics?.completedOrders ?? 0} />
           </div>
 
           {/* Row 2: Sales Trend + Sales by Channel + Sales by Outlet */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* Sales Trend Chart */}
-            <div className="lg:col-span-12 xl:col-span-5 rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-12 xl:col-span-5 rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm flex flex-col justify-between">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-[#FF4E00]" />
+                  <TrendingUp className="h-4 w-4 text-[#C84B1F]" />
                   <h2 className="text-sm font-bold text-slate-900">7-Day Real Sales Trend</h2>
                 </div>
                 <div className="flex items-center p-0.5 bg-slate-100 rounded-lg text-xs font-semibold">
@@ -376,7 +307,7 @@ export default function SalesAndAnalyticsPage() {
                     onClick={() => setTrendMetric('sales')}
                     className={`px-3 py-1 rounded-md transition ${
                       trendMetric === 'sales'
-                        ? 'bg-[#FF4E00] text-white shadow-xs'
+                        ? 'bg-[#C84B1F] text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -387,7 +318,7 @@ export default function SalesAndAnalyticsPage() {
                     onClick={() => setTrendMetric('orders')}
                     className={`px-3 py-1 rounded-md transition ${
                       trendMetric === 'orders'
-                        ? 'bg-[#FF4E00] text-white shadow-xs'
+                        ? 'bg-[#C84B1F] text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -399,22 +330,15 @@ export default function SalesAndAnalyticsPage() {
               {/* Dynamic SVG Curve */}
               <div className="relative h-52 w-full pt-2">
                 <svg viewBox="0 0 400 160" className="w-full h-full overflow-visible">
-                  <defs>
-                    <linearGradient id="salesGradReal" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#FF4E00" stopOpacity="0.25" />
-                      <stop offset="100%" stopColor="#FF4E00" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <line x1="30" y1="30" x2="390" y2="30" stroke="#F1F5F9" strokeDasharray="3 3" />
-                  <line x1="30" y1="70" x2="390" y2="70" stroke="#F1F5F9" strokeDasharray="3 3" />
-                  <line x1="30" y1="110" x2="390" y2="110" stroke="#F1F5F9" strokeDasharray="3 3" />
+                  <line x1="30" y1="30" x2="390" y2="30" stroke="#E5E1D8" strokeDasharray="3 3" />
+                  <line x1="30" y1="70" x2="390" y2="70" stroke="#E5E1D8" strokeDasharray="3 3" />
+                  <line x1="30" y1="110" x2="390" y2="110" stroke="#E5E1D8" strokeDasharray="3 3" />
 
-                  <polygon points={trendPoints.polygon} fill="url(#salesGradReal)" />
                   <polyline
                     points={trendPoints.polyline}
                     fill="none"
-                    stroke="#FF4E00"
-                    strokeWidth="2.5"
+                    stroke="#C84B1F"
+                    strokeWidth="2"
                     strokeLinecap="round"
                   />
                   {trendPoints.coords?.map((c, i) => (
@@ -423,7 +347,7 @@ export default function SalesAndAnalyticsPage() {
                       cx={c.x}
                       cy={c.y}
                       r="4"
-                      fill="#FF4E00"
+                      fill="#C84B1F"
                       stroke="#FFFFFF"
                       strokeWidth="2"
                     />
@@ -433,14 +357,14 @@ export default function SalesAndAnalyticsPage() {
                 {/* Peak Tooltip Pill */}
                 {trendPoints.peakCoord && (
                   <div
-                    className="absolute -top-1 rounded-lg border border-orange-200 bg-white px-2.5 py-1 text-center shadow-xs"
+                    className="absolute -top-1 rounded-lg border border-orange-200 bg-white px-2.5 py-1 text-center shadow-sm"
                     style={{
                       left: `${(trendPoints.peakCoord.x / 400) * 100}%`,
                       transform: 'translateX(-50%)',
                     }}
                   >
                     <p className="text-[10px] text-slate-400">Peak</p>
-                    <p className="text-xs font-extrabold text-slate-900">{trendPoints.peakLabel}</p>
+                    <p className="text-xs font-semibold text-slate-900">{trendPoints.peakLabel}</p>
                   </div>
                 )}
               </div>
@@ -454,9 +378,9 @@ export default function SalesAndAnalyticsPage() {
             </div>
 
             {/* Sales by Channel Donut */}
-            <div className="lg:col-span-6 xl:col-span-3 rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-6 xl:col-span-3 rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm flex flex-col justify-between">
               <div className="flex items-center gap-2 mb-2">
-                <Layers className="h-4 w-4 text-[#FF4E00]" />
+                <Layers className="h-4 w-4 text-[#C84B1F]" />
                 <h2 className="text-sm font-bold text-slate-900">Sales by Channel</h2>
               </div>
 
@@ -489,7 +413,7 @@ export default function SalesAndAnalyticsPage() {
                     )}
                   </svg>
                   <div className="absolute text-center">
-                    <p className="text-xs font-black text-slate-900">₹{totalSalesFormatted}</p>
+                    <p className="text-xs font-semibold text-slate-900">₹{totalSalesFormatted}</p>
                     <p className="text-[9px] text-slate-400">Total Sales</p>
                   </div>
                 </div>
@@ -521,10 +445,10 @@ export default function SalesAndAnalyticsPage() {
             </div>
 
             {/* Sales by Outlet Table */}
-            <div className="lg:col-span-6 xl:col-span-4 rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-6 xl:col-span-4 rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm flex flex-col justify-between">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <Store className="h-4 w-4 text-[#FF4E00]" />
+                  <Store className="h-4 w-4 text-[#C84B1F]" />
                   <h2 className="text-sm font-bold text-slate-900">Sales by Outlet</h2>
                 </div>
                 <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
@@ -535,7 +459,7 @@ export default function SalesAndAnalyticsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    <tr className="border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-normal">
                       <th className="pb-2">Outlet</th>
                       <th className="pb-2 text-right">Sales (₹)</th>
                       <th className="pb-2 text-right">Orders</th>
@@ -554,7 +478,7 @@ export default function SalesAndAnalyticsPage() {
                             />
                             <span className="truncate max-w-[100px]">{outlet.name}</span>
                           </td>
-                          <td className="py-2.5 text-right font-extrabold text-slate-900">
+                          <td className="py-2.5 text-right font-semibold text-slate-900">
                             ₹{Math.round(outlet.salesMinor / 100).toLocaleString('en-IN')}
                           </td>
                           <td className="py-2.5 text-right text-slate-600">{outlet.ordersCount}</td>
@@ -581,7 +505,7 @@ export default function SalesAndAnalyticsPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('outlets')}
-                  className="font-bold text-[#FF4E00] hover:underline text-[11px]"
+                  className="font-bold text-[#C84B1F] hover:underline text-[11px]"
                 >
                   View Details →
                 </button>
@@ -592,21 +516,25 @@ export default function SalesAndAnalyticsPage() {
           {/* Row 3: Top Selling Dishes + Recent Orders */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Top Selling Items */}
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm flex flex-col justify-between">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-[#FF4E00]" />
+                  <Trophy className="h-4 w-4 text-[#C84B1F]" />
                   <h2 className="text-sm font-bold text-slate-900">Top Dishes (Real Database Sales)</h2>
                 </div>
-                <select
-                  aria-label="Sort top selling items"
-                  value={itemsSortMode}
-                  onChange={(e) => setItemsSortMode(e.target.value as any)}
-                  className="bg-slate-100 border-none rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
-                >
-                  <option value="revenue">By Revenue</option>
-                  <option value="orders">By Orders</option>
-                </select>
+                <div className="w-36">
+                  <CustomSelect
+                    ariaLabel="Sort top selling items"
+                    variant="ember"
+                    size="sm"
+                    value={itemsSortMode}
+                    onChange={(val) => setItemsSortMode(val as 'revenue' | 'orders')}
+                    options={[
+                      { value: 'revenue', label: 'By Revenue' },
+                      { value: 'orders', label: 'By Orders' },
+                    ]}
+                  />
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -614,7 +542,7 @@ export default function SalesAndAnalyticsPage() {
                   sortedTopItems.map((item) => (
                     <div key={item.name} className="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100 text-[#FF4E00] border border-orange-200">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100 text-[#C84B1F] border border-orange-200">
                           <Utensils className="h-4 w-4" />
                         </div>
                         <div>
@@ -624,7 +552,7 @@ export default function SalesAndAnalyticsPage() {
                       </div>
 
                       <div className="text-right">
-                        <p className="font-extrabold text-slate-900">
+                        <p className="font-semibold text-slate-900">
                           ₹{Math.round(item.revenueMinor / 100).toLocaleString('en-IN')}
                         </p>
                         <p className="text-[10px] text-slate-400">{item.ordersCount} orders</p>
@@ -643,7 +571,7 @@ export default function SalesAndAnalyticsPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('menu')}
-                  className="text-xs font-bold text-[#FF4E00] hover:underline"
+                  className="text-xs font-bold text-[#C84B1F] hover:underline"
                 >
                   View Full Menu Performance →
                 </button>
@@ -651,10 +579,10 @@ export default function SalesAndAnalyticsPage() {
             </div>
 
             {/* Recent Orders */}
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm flex flex-col justify-between">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <ShoppingBag className="h-4 w-4 text-[#FF4E00]" />
+                  <ShoppingBag className="h-4 w-4 text-[#C84B1F]" />
                   <h2 className="text-sm font-bold text-slate-900">Recent Customer Orders</h2>
                 </div>
                 <span className="text-xs font-semibold text-slate-400">Live Status</span>
@@ -669,7 +597,7 @@ export default function SalesAndAnalyticsPage() {
                     >
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-900">#{order.orderNumber}</span>
-                        <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 border border-slate-200">
+                        <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 border border-[#E5E1D8]">
                           {order.tableCode ? `Table ${order.tableCode}` : order.channel}
                         </span>
                       </div>
@@ -690,7 +618,7 @@ export default function SalesAndAnalyticsPage() {
               <div className="pt-3 border-t border-slate-100 mt-4 text-center">
                 <Link
                   href="/staff/kitchen"
-                  className="text-xs font-bold text-[#FF4E00] hover:underline"
+                  className="text-xs font-bold text-[#C84B1F] hover:underline"
                 >
                   Open Kitchen Display (KDS) →
                 </Link>
@@ -705,14 +633,14 @@ export default function SalesAndAnalyticsPage() {
       {/* ========================================================================= */}
       {activeTab === 'outlets' && (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs">
-            <h2 className="text-base font-extrabold text-slate-900 mb-3">
+          <div className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm">
+            <h2 className="text-base font-semibold text-slate-900 mb-3">
               Branch Performance Comparison ({analytics?.outletPerformance?.length || 0} Outlets)
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+                  <tr className="border-b border-[#E5E1D8] text-slate-500 font-bold uppercase text-[10px] tracking-normal">
                     <th className="pb-3">Branch Name</th>
                     <th className="pb-3">Code</th>
                     <th className="pb-3 text-right">Net Sales (₹)</th>
@@ -727,7 +655,7 @@ export default function SalesAndAnalyticsPage() {
                       <tr key={outlet.id} className="hover:bg-slate-50">
                         <td className="py-3 font-bold text-slate-900">{outlet.name}</td>
                         <td className="py-3 text-slate-500 font-mono text-[11px]">{outlet.code}</td>
-                        <td className="py-3 text-right font-extrabold text-slate-900">
+                        <td className="py-3 text-right font-semibold text-slate-900">
                           ₹{Math.round(outlet.salesMinor / 100).toLocaleString('en-IN')}
                         </td>
                         <td className="py-3 text-right font-semibold text-slate-700">{outlet.ordersCount}</td>
@@ -736,7 +664,7 @@ export default function SalesAndAnalyticsPage() {
                         </td>
                         <td className="py-3 text-right">
                           <span
-                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                               outlet.status === 'ACTIVE'
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : 'bg-slate-100 text-slate-500'
@@ -766,14 +694,14 @@ export default function SalesAndAnalyticsPage() {
       {/* ========================================================================= */}
       {activeTab === 'channels' && (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs">
-            <h2 className="text-base font-extrabold text-slate-900 mb-3">
+          <div className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm">
+            <h2 className="text-base font-semibold text-slate-900 mb-3">
               Fulfillment Channel Breakdown
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+                  <tr className="border-b border-[#E5E1D8] text-slate-500 font-bold uppercase text-[10px] tracking-normal">
                     <th className="pb-3">Channel</th>
                     <th className="pb-3 text-right">Orders Volume</th>
                     <th className="pb-3 text-right">Share (%)</th>
@@ -790,7 +718,7 @@ export default function SalesAndAnalyticsPage() {
                         </td>
                         <td className="py-3 text-right font-semibold text-slate-700">{ch.ordersCount}</td>
                         <td className="py-3 text-right font-bold text-slate-900">{ch.percentage}%</td>
-                        <td className="py-3 text-right font-extrabold text-slate-900">
+                        <td className="py-3 text-right font-semibold text-slate-900">
                           ₹{Math.round(ch.salesMinor / 100).toLocaleString('en-IN')}
                         </td>
                       </tr>
@@ -814,14 +742,14 @@ export default function SalesAndAnalyticsPage() {
       {/* ========================================================================= */}
       {activeTab === 'menu' && (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs">
-            <h2 className="text-base font-extrabold text-slate-900 mb-3">
+          <div className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm">
+            <h2 className="text-base font-semibold text-slate-900 mb-3">
               Item Sales &amp; Revenue Ranking
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+                  <tr className="border-b border-[#E5E1D8] text-slate-500 font-bold uppercase text-[10px] tracking-normal">
                     <th className="pb-3">Dish</th>
                     <th className="pb-3">Category</th>
                     <th className="pb-3 text-right">Orders Sold</th>
@@ -835,7 +763,7 @@ export default function SalesAndAnalyticsPage() {
                         <td className="py-3 font-bold text-slate-900">{item.name}</td>
                         <td className="py-3 text-slate-500">{item.category}</td>
                         <td className="py-3 text-right font-semibold text-slate-700">{item.ordersCount}</td>
-                        <td className="py-3 text-right font-extrabold text-slate-900">
+                        <td className="py-3 text-right font-semibold text-slate-900">
                           ₹{Math.round(item.revenueMinor / 100).toLocaleString('en-IN')}
                         </td>
                       </tr>
@@ -860,19 +788,19 @@ export default function SalesAndAnalyticsPage() {
       {activeTab === 'customers' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs">
+            <div className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm">
               <span className="text-xs font-semibold text-slate-500">Total Diners Served</span>
-              <p className="text-2xl font-black text-slate-900 mt-1">{totalGuestsCount}</p>
+              <p className="text-2xl font-semibold text-slate-900 mt-1">{totalGuestsCount}</p>
               <span className="text-[11px] text-slate-400">From table sessions</span>
             </div>
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs">
+            <div className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm">
               <span className="text-xs font-semibold text-slate-500">Average Spend Per Order</span>
-              <p className="text-2xl font-black text-slate-900 mt-1">₹{avgOrderValue}</p>
+              <p className="text-2xl font-semibold text-slate-900 mt-1">₹{avgOrderValue}</p>
               <span className="text-[11px] text-emerald-600 font-bold">Consolidated AOV</span>
             </div>
-            <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-xs">
+            <div className="rounded-xl bg-white p-5 border border-[#E5E1D8]/80 shadow-sm">
               <span className="text-xs font-semibold text-slate-500">Total Orders Placed</span>
-              <p className="text-2xl font-black text-slate-900 mt-1">{totalOrdersCount}</p>
+              <p className="text-2xl font-semibold text-slate-900 mt-1">{totalOrdersCount}</p>
               <span className="text-[11px] text-slate-400">QR &amp; staff orders</span>
             </div>
           </div>
@@ -884,13 +812,13 @@ export default function SalesAndAnalyticsPage() {
       {/* ========================================================================= */}
       {activeTab === 'reservations' && (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-white p-8 text-center border border-slate-200/80 shadow-xs">
+          <div className="rounded-xl bg-white p-8 text-center border border-[#E5E1D8]/80 shadow-sm">
             <Calendar className="h-10 w-10 mx-auto text-slate-300 mb-2" />
-            <h3 className="text-sm font-extrabold text-slate-800">Dine-in Floor &amp; Session Management</h3>
+            <h3 className="text-sm font-semibold text-slate-800">Dine-in Floor &amp; Session Management</h3>
             <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
               Tables and dine-in guest sessions are active. Customer table QR codes generate instant table sessions.
             </p>
-            <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-50 text-[#FF4E00] border border-orange-200 text-xs font-bold">
+            <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-50 text-[#C84B1F] border border-orange-200 text-xs font-bold">
               <span>{analytics?.activeOrders ?? 0} Active Orders in Session</span>
             </div>
           </div>
@@ -902,14 +830,14 @@ export default function SalesAndAnalyticsPage() {
       {/* ========================================================================= */}
       {activeTab === 'export' && (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-white p-6 border border-slate-200/80 shadow-xs space-y-4">
+          <div className="rounded-xl bg-white p-6 border border-[#E5E1D8]/80 shadow-sm space-y-4">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">Export Real Database Reports</h2>
+              <h2 className="text-base font-semibold text-slate-900">Export Real Database Reports</h2>
               <p className="text-xs text-slate-500">Download reconciled transactions, receipts and order lines.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+              <div className="p-4 rounded-xl border border-[#E5E1D8] bg-slate-50 flex items-center justify-between">
                 <div>
                   <p className="font-bold text-xs text-slate-900">CSV Spreadsheet Export</p>
                   <p className="text-[11px] text-slate-400 mt-0.5">Summary metrics and individual orders</p>
@@ -917,13 +845,13 @@ export default function SalesAndAnalyticsPage() {
                 <button
                   type="button"
                   onClick={handleExport}
-                  className="px-4 py-2 rounded-xl bg-[#FF4E00] text-xs font-bold text-white shadow-xs hover:bg-[#e04500] transition"
+                  className="px-4 py-2 rounded-xl bg-[#C84B1F] text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
                 >
                   Download CSV
                 </button>
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+              <div className="p-4 rounded-xl border border-[#E5E1D8] bg-slate-50 flex items-center justify-between">
                 <div>
                   <p className="font-bold text-xs text-slate-900">JSON Data Export</p>
                   <p className="text-[11px] text-slate-400 mt-0.5">Full audit payload with timestamp</p>

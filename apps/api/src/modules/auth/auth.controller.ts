@@ -7,6 +7,11 @@ import type { RegisterOwnerRequestDto, SelectOutletRequestDto } from '@restauran
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Get('plans')
+  async listPublicPlans() {
+    return this.authService.listPublicPlans();
+  }
+
   @Get('me')
   @UseGuards(AuthGuard('supabase-jwt'))
   async getMe(@Req() req: any) {

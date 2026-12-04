@@ -30,7 +30,7 @@ const RESET_HERO_FEATURES = [
 export default function ResetPasswordPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [email, setEmail] = useState('raghavagg2005@gmail.com');
+  const [email, setEmail] = useState('');
   const [hasSession, setHasSession] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -127,7 +127,7 @@ export default function ResetPasswordPage() {
     const cleanEmail =
       email.trim().toLowerCase() ||
       localStorage.getItem('bistro_reset_email') ||
-      'raghavagg2005@gmail.com';
+      '';
 
     if (!cleanEmail) {
       setErrorMessage('Please provide your account email.');
@@ -176,7 +176,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen lg:h-screen lg:overflow-hidden w-full bg-[#F8FAFC]">
+    <div className="flex min-h-screen w-full bg-[#F7F6F2]">
       {/* Left Branded Hero Panel (Exact Match to 04-reset-password.png) */}
       <AuthHeroPanel
         className="hidden lg:flex lg:w-[45%] xl:w-[42%]"
@@ -188,8 +188,8 @@ export default function ResetPasswordPage() {
       />
 
       {/* Right Column: Centered Floating Card */}
-      <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 overflow-y-auto lg:overflow-y-hidden">
-        <div className="w-full max-w-[460px] bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-100">
+      <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto scrollbar-sleek">
+        <div className="w-full max-w-[440px] bg-white rounded-xl p-6 sm:p-8 border border-[#E5E1D8]">
           {/* Logo Header */}
           <div className="flex justify-center mb-4">
             <BistroLogo theme="dark" size="md" />
@@ -232,7 +232,7 @@ export default function ResetPasswordPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="raghavagg2005@gmail.com"
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+                  className="w-full rounded-lg border border-[#E5E1D8] bg-white py-2 pl-9 pr-3 text-[13px] text-[#161513] placeholder:text-[#7A756D] focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/15 transition-colors"
                 />
               </div>
             </div>
@@ -250,7 +250,7 @@ export default function ResetPasswordPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-10 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+                  className="w-full rounded-lg border border-[#E5E1D8] bg-white py-2 pl-9 pr-10 text-[13px] text-[#161513] placeholder:text-[#7A756D] focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/15 transition-colors"
                 />
                 <button
                   type="button"
@@ -333,7 +333,7 @@ export default function ResetPasswordPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-10 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0038FF] focus:outline-none focus:ring-2 focus:ring-[#0038FF]/20 transition"
+                  className="w-full rounded-lg border border-[#E5E1D8] bg-white py-2 pl-9 pr-10 text-[13px] text-[#161513] placeholder:text-[#7A756D] focus:border-[#C84B1F] focus:outline-none focus:ring-2 focus:ring-[#C84B1F]/15 transition-colors"
                 />
                 <button
                   type="button"
@@ -372,7 +372,7 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={loading || !hasMinLength || password !== confirmPassword}
-              className="w-full rounded-xl bg-[#002CE8] py-3 text-xs sm:text-sm font-semibold text-white shadow-md hover:bg-[#0025C5] focus:outline-none focus:ring-2 focus:ring-[#002CE8]/40 disabled:opacity-50 transition flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full rounded-xl bg-[#AC3D16] py-3 text-xs sm:text-sm font-semibold text-white shadow-md hover:bg-[#AC3D16] focus:outline-none focus:ring-2 focus:ring-[#AC3D16]/40 disabled:opacity-50 transition flex items-center justify-center gap-2 cursor-pointer"
             >
               {loading ? (
                 <>
@@ -389,7 +389,7 @@ export default function ResetPasswordPage() {
           <div className="mt-5 text-center">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#002CE8] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#AC3D16] hover:underline"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to login</span>

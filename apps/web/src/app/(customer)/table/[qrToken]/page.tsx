@@ -61,10 +61,10 @@ export default function TableQrLandingPage() {
   }, [qrToken, router]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-orange-50/50 to-white px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-orange-100 bg-white p-6 shadow-xl text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F7F6F2] px-4">
+      <div className="w-full max-w-sm rounded-xl border border-[#161513]/10 bg-white p-6 shadow-xs text-center">
         {/* Brand Icon */}
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-600 text-white shadow-md shadow-orange-200">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-[#C84B1F] text-white">
           <UtensilsCrossed className="h-8 w-8" />
         </div>
 

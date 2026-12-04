@@ -166,14 +166,14 @@ function CustomerMenuContent() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-4 pb-28">
       {/* Restaurant & Table Header */}
-      <header className="rounded-2xl border border-orange-100 bg-white p-5 shadow-xs mb-6">
+      <header className="rounded-xl border border-orange-100 bg-white p-5 shadow-xs mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-600 text-white">
                 <UtensilsCrossed className="h-4 w-4" />
               </span>
-              <h1 className="font-extrabold text-slate-900 text-xl tracking-tight">
+              <h1 className="font-semibold text-slate-900 text-xl tracking-tight">
                 {menu.tenantName}
               </h1>
             </div>
@@ -185,7 +185,7 @@ function CustomerMenuContent() {
           {/* Table Badge */}
           {session ? (
             <div className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50/70 px-3.5 py-1.5 self-start sm:self-auto">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
               <div className="text-left">
                 <span className="block font-bold text-orange-950 text-xs">
                   {session.tableLabel} ({session.tableCode})
@@ -280,7 +280,7 @@ function CustomerMenuContent() {
       {/* Categories & Dish Cards */}
       <main className="mt-4 space-y-8">
         {filteredCategories.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center">
+          <div className="rounded-xl border border-dashed border-slate-200 bg-white p-8 text-center">
             <p className="font-medium text-slate-600 text-sm">No dishes found matching your search</p>
             <button
               onClick={() => {
@@ -297,7 +297,7 @@ function CustomerMenuContent() {
           filteredCategories.map((cat) => (
             <section key={cat.id} className="scroll-mt-20" id={`cat-${cat.id}`}>
               <div className="flex items-baseline justify-between mb-3 border-b border-slate-200/60 pb-2">
-                <h2 className="font-extrabold text-slate-900 text-lg tracking-tight">
+                <h2 className="font-semibold text-slate-900 text-lg tracking-tight">
                   {cat.name}
                 </h2>
                 <span className="text-xs font-medium text-slate-500">
@@ -315,7 +315,7 @@ function CustomerMenuContent() {
                   return (
                     <div
                       key={item.id}
-                      className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-orange-200 hover:shadow-md"
+                      className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-orange-200 hover:shadow-md"
                     >
                       <div>
                         {/* Veg / Non-Veg Indicator */}
@@ -344,7 +344,7 @@ function CustomerMenuContent() {
                           {item.name}
                         </h3>
 
-                        <div className="mt-1 font-extrabold text-slate-900 text-sm">
+                        <div className="mt-1 font-semibold tabular-nums text-slate-900 text-sm">
                           ₹{(item.basePriceMinor / 100).toFixed(2)}
                         </div>
 
@@ -396,14 +396,14 @@ function CustomerMenuContent() {
           <button
             type="button"
             onClick={() => router.push(`/${tenantSlug}/cart`)}
-            className="flex w-full items-center justify-between rounded-2xl bg-orange-600 px-5 py-3.5 text-white shadow-xl shadow-orange-600/30 transition hover:bg-orange-700 active:scale-[0.99]"
+            className="flex w-full items-center justify-between rounded-xl bg-[#C84B1F] px-5 py-3.5 text-white shadow-sm transition-colors hover:bg-[#AC3D16] active:scale-[0.99]"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/20">
                 <ShoppingBag className="h-4 w-4" />
               </div>
               <div className="text-left">
-                <span className="block font-extrabold text-sm leading-tight">
+                <span className="block font-semibold text-sm leading-tight">
                   {totalItemCount} {totalItemCount === 1 ? 'item' : 'items'}
                 </span>
                 <span className="block text-xs text-orange-100 font-medium leading-tight">

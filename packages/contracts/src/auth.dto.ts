@@ -13,6 +13,9 @@ export interface RegisterOwnerRequestDto {
   restaurantSlug: string;
   primaryOutletName: string;
   timezone?: string;
+  planId?: string;
+  planCode?: string;
+  billingCycle?: 'MONTHLY' | 'YEARLY';
 }
 
 export interface SelectOutletRequestDto {

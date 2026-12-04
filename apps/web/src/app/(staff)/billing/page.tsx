@@ -25,6 +25,7 @@ import {
 import { fetchWithAuth } from '@/lib/api';
 import { UpiQrCode } from '@/components/UpiQrCode';
 import { InvoicePreviewModal } from '../components/InvoicePreviewModal';
+import { StatTile } from '@/components/ui';
 import type {
   StaffBillingQueueResponseDto,
   BillingQueueSessionDto,
@@ -280,7 +281,7 @@ export default function StaffBillingPage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-slate-500">
-          <Loader2 className="h-8 w-8 animate-spin text-[#EF5301]" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#C84B1F]" />
           <p className="text-sm font-medium">Loading Billing &amp; Invoices...</p>
         </div>
       </div>
@@ -289,7 +290,7 @@ export default function StaffBillingPage() {
 
   if (permissionDenied) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center shadow-xs">
+      <div className="mx-auto max-w-lg rounded-xl border border-red-200 bg-white p-8 text-center shadow-sm">
         <ShieldCheck className="mx-auto h-10 w-10 text-red-500" />
         <h1 className="mt-3 text-lg font-bold text-slate-900">Billing Access Restricted</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -347,56 +348,33 @@ export default function StaffBillingPage() {
         </div>
       )}
 
-      {/* Header + Top KPI Cards (matching 02-staff/05-billing-invoices.png) */}
-      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100 text-[#EF5301]">
-            <Receipt className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Billing &amp; Invoices
-            </h1>
-            <p className="text-xs text-slate-500">
-              Generate consolidated table bills, verify restaurant UPI/cash payments, and print invoices.
-            </p>
-          </div>
+      {/* Header + Top KPI Strip */}
+      <div className="flex flex-col gap-4 border-b border-[#E5E1D8] pb-5 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#161513]">
+            Billing &amp; Invoices
+          </h1>
+          <p className="mt-0.5 text-xs text-[#7A756D]">
+            Generate consolidated table bills, verify restaurant UPI or cash payments, and print invoices.
+          </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-[#EF5301]">
-              <FileText className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="text-base font-black text-slate-900">{summary?.billsToday ?? 0}</div>
-              <div className="text-[11px] text-slate-500 font-medium">Bills Paid Today</div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <Banknote className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="text-base font-black text-slate-900">
-                {formatMoney(summary?.totalSalesMinor ?? 0)}
-              </div>
-              <div className="text-[11px] text-slate-500 font-medium">Verified Sales</div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <QrCode className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="text-base font-black text-slate-900">
-                {formatMoney(summary?.avgBillMinor ?? 0)}
-              </div>
-              <div className="text-[11px] text-slate-500 font-medium">Avg. Bill Value</div>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <StatTile
+            label="Bills Paid Today"
+            value={summary?.billsToday ?? 0}
+            className="min-w-[155px]"
+          />
+          <StatTile
+            label="Verified Sales"
+            value={formatMoney(summary?.totalSalesMinor ?? 0)}
+            className="min-w-[175px]"
+          />
+          <StatTile
+            label="Avg Bill Value"
+            value={formatMoney(summary?.avgBillMinor ?? 0)}
+            className="min-w-[165px]"
+          />
         </div>
       </div>
 
@@ -419,7 +397,7 @@ export default function StaffBillingPage() {
         {/* LEFT COLUMN: Sessions & Bills Queue */}
         <section
           aria-label="Table sessions queue"
-          className="lg:col-span-4 xl:col-span-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3.5"
+          className="lg:col-span-4 xl:col-span-3 rounded-xl border border-[#E5E1D8] bg-white p-4 shadow-sm space-y-3.5"
         >
           {/* Queue Tabs */}
           <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-bold">
@@ -428,7 +406,7 @@ export default function StaffBillingPage() {
               onClick={() => setActiveTab('ACTIVE')}
               className={`rounded-lg py-1.5 px-2 transition ${
                 activeTab === 'ACTIVE'
-                  ? 'bg-[#EF5301] text-white shadow-xs'
+                  ? 'bg-[#C84B1F] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -439,16 +417,16 @@ export default function StaffBillingPage() {
               onClick={() => setActiveTab('REPORTED')}
               className={`rounded-lg py-1.5 px-2 transition flex items-center justify-center gap-1 ${
                 activeTab === 'REPORTED'
-                  ? 'bg-[#EF5301] text-white shadow-xs'
+                  ? 'bg-[#C84B1F] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <span>Verify</span>
               {(summary?.reportedCount ?? 0) > 0 && (
                 <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] ${
                     activeTab === 'REPORTED'
-                      ? 'bg-white text-[#EF5301]'
+                      ? 'bg-white text-[#C84B1F]'
                       : 'bg-blue-600 text-white'
                   }`}
                 >
@@ -461,7 +439,7 @@ export default function StaffBillingPage() {
               onClick={() => setActiveTab('PAID')}
               className={`rounded-lg py-1.5 px-2 transition ${
                 activeTab === 'PAID'
-                  ? 'bg-[#EF5301] text-white shadow-xs'
+                  ? 'bg-[#C84B1F] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -479,7 +457,7 @@ export default function StaffBillingPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search table, bill #, order #..."
                 aria-label="Search table sessions"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#EF5301] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#E5E1D8] bg-slate-50 py-2 pl-9 pr-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#C84B1F] focus:bg-white focus:outline-none"
               />
             </div>
             <button
@@ -487,16 +465,16 @@ export default function StaffBillingPage() {
               onClick={() => loadQueue(true)}
               title="Refresh queue"
               aria-label="Refresh billing queue"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E1D8] text-slate-600 hover:bg-slate-50"
             >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin text-[#EF5301]' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin text-[#C84B1F]' : ''}`} />
             </button>
           </div>
 
           {/* Session Cards */}
           <div className="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
             {filteredSessions.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 py-10 px-4 text-center">
+              <div className="rounded-xl border border-dashed border-[#E5E1D8] py-10 px-4 text-center">
                 <Receipt className="mx-auto h-7 w-7 text-slate-300" />
                 <p className="mt-2 text-xs font-semibold text-slate-600">
                   No table sessions in this view
@@ -518,7 +496,7 @@ export default function StaffBillingPage() {
                     ? { label: 'Payment Reported', cls: 'bg-blue-50 text-blue-700 border-blue-200' }
                     : bill?.status === 'UNPAID'
                     ? { label: 'Bill Unpaid', cls: 'bg-amber-50 text-amber-800 border-amber-200' }
-                    : { label: 'Pending Bill', cls: 'bg-orange-50 text-[#EF5301] border-orange-200' };
+                    : { label: 'Pending Bill', cls: 'bg-orange-50 text-[#C84B1F] border-orange-200' };
 
                 return (
                   <button
@@ -527,17 +505,17 @@ export default function StaffBillingPage() {
                     onClick={() => setSelectedSessionId(session.tableSessionId)}
                     className={`w-full text-left rounded-xl border p-3 transition ${
                       isSelected
-                        ? 'border-[#EF5301] bg-orange-50/40 ring-1 ring-[#EF5301]/30'
-                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                        ? 'border-[#C84B1F] bg-orange-50/40 ring-1 ring-[#C84B1F]/30'
+                        : 'border-[#E5E1D8] bg-white hover:border-slate-300 hover:bg-slate-50/60'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-semibold ${
                             isSelected
-                              ? 'bg-[#EF5301] text-white'
-                              : 'bg-orange-50 text-[#EF5301]'
+                              ? 'bg-[#C84B1F] text-white'
+                              : 'bg-orange-50 text-[#C84B1F]'
                           }`}
                         >
                           {session.tableCode}
@@ -554,7 +532,7 @@ export default function StaffBillingPage() {
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-sm font-black text-slate-900">
+                        <div className="text-sm font-semibold text-slate-900">
                           {formatMoney(displayTotal)}
                         </div>
                         <span
@@ -574,7 +552,7 @@ export default function StaffBillingPage() {
         {/* CENTER COLUMN: Table Session Multi-Order Consolidated Breakdown */}
         <section
           aria-label="Consolidated session orders breakdown"
-          className="lg:col-span-8 xl:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+          className="lg:col-span-8 xl:col-span-5 rounded-xl border border-[#E5E1D8] bg-white p-5 shadow-sm space-y-4"
         >
           {!selectedSession ? (
             <div className="py-16 text-center">
@@ -590,10 +568,10 @@ export default function StaffBillingPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-extrabold text-slate-900">
+                    <h2 className="text-lg font-semibold text-slate-900">
                       {activeBill ? activeBill.billNumber : `Table ${selectedSession.tableCode}`}
                     </h2>
-                    <span className="rounded-lg bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-[#EF5301]">
+                    <span className="rounded-lg bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-[#C84B1F]">
                       Table: {selectedSession.tableCode}
                     </span>
                     <span
@@ -620,7 +598,7 @@ export default function StaffBillingPage() {
                   <button
                     type="button"
                     onClick={() => setPreviewBill(activeBill)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
                   >
                     <Printer className="h-3.5 w-3.5" />
                     <span>Invoice Preview</span>
@@ -631,7 +609,7 @@ export default function StaffBillingPage() {
               {/* Stacked Orders in this Table Session (ADR-003 / 02-staff/15-table-session-multiple-orders.png) */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  <h3 className="text-xs font-semibold uppercase tracking-normal text-slate-500">
                     Orders in this Session ({selectedSession.orders.length})
                   </h3>
                   {activeBill && activeBill.status !== 'VERIFIED_PAID' && (
@@ -639,7 +617,7 @@ export default function StaffBillingPage() {
                       type="button"
                       disabled={submitting}
                       onClick={() => handleGenerateBill(true)}
-                      className="text-xs font-bold text-[#EF5301] hover:underline disabled:opacity-50"
+                      className="text-xs font-bold text-[#C84B1F] hover:underline disabled:opacity-50"
                     >
                       Recalculate Bill
                     </button>
@@ -650,11 +628,11 @@ export default function StaffBillingPage() {
                   {selectedSession.orders.map((order, idx) => (
                     <div
                       key={order.id}
-                      className="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden"
+                      className="rounded-xl border border-[#E5E1D8] bg-slate-50/60 overflow-hidden"
                     >
-                      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3.5 py-2">
+                      <div className="flex items-center justify-between border-b border-[#E5E1D8] bg-white px-3.5 py-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-extrabold text-slate-900">
+                          <span className="text-xs font-semibold text-slate-900">
                             Order #{idx + 1} &bull; {order.orderNumber}
                           </span>
                           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
@@ -692,7 +670,7 @@ export default function StaffBillingPage() {
                         ))}
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-slate-200 bg-white/80 px-3.5 py-2 text-xs font-bold text-slate-700">
+                      <div className="flex items-center justify-between border-t border-[#E5E1D8] bg-white/80 px-3.5 py-2 text-xs font-bold text-slate-700">
                         <span>{order.orderNumber} Subtotal</span>
                         <span>{formatMoney(order.totalMinor)}</span>
                       </div>
@@ -702,7 +680,7 @@ export default function StaffBillingPage() {
               </div>
 
               {/* Consolidated Totals */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs">
+              <div className="rounded-xl border border-[#E5E1D8] bg-slate-50 p-4 space-y-2 text-xs">
                 <div className="flex justify-between text-slate-600">
                   <span>Items Subtotal ({selectedSession.itemsCount} items)</span>
                   <span className="font-semibold">
@@ -719,9 +697,9 @@ export default function StaffBillingPage() {
                     {formatMoney(activeBill ? activeBill.taxMinor : selectedSession.estimatedTaxMinor)}
                   </span>
                 </div>
-                <div className="flex justify-between items-baseline border-t border-slate-200 pt-2.5">
-                  <span className="text-sm font-extrabold text-slate-900">Consolidated Total</span>
-                  <span className="text-xl font-black text-[#EF5301]">
+                <div className="flex justify-between items-baseline border-t border-[#E5E1D8] pt-2.5">
+                  <span className="text-sm font-semibold text-slate-900">Consolidated Total</span>
+                  <span className="text-xl font-semibold text-[#C84B1F]">
                     {formatMoney(activeBill ? activeBill.totalMinor : selectedSession.estimatedTotalMinor)}
                   </span>
                 </div>
@@ -742,7 +720,7 @@ export default function StaffBillingPage() {
                   disabled={activeBill?.status === 'VERIFIED_PAID'}
                   onChange={(e) => setBillNotes(e.target.value)}
                   placeholder="e.g. Birthday dinner, customer requested invoice copy"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#EF5301] focus:outline-none disabled:bg-slate-100"
+                  className="w-full rounded-xl border border-[#E5E1D8] bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#C84B1F] focus:outline-none disabled:bg-slate-100"
                 />
               </div>
             </>
@@ -752,7 +730,7 @@ export default function StaffBillingPage() {
         {/* RIGHT COLUMN: Payment & Verification Panel (02-staff/05, 16, 19) */}
         <section
           aria-label="Payment and verification controls"
-          className="lg:col-span-12 xl:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+          className="lg:col-span-12 xl:col-span-4 rounded-xl border border-[#E5E1D8] bg-white p-5 shadow-sm space-y-4"
         >
           {!selectedSession ? (
             <div className="py-12 text-center text-xs text-slate-400">
@@ -761,10 +739,10 @@ export default function StaffBillingPage() {
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-slate-900">Payment &amp; Verification</h2>
+                <h2 className="text-base font-semibold text-slate-900">Payment &amp; Verification</h2>
                 {activeBill && (
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
                       activeBill.status === 'VERIFIED_PAID'
                         ? 'bg-emerald-100 text-emerald-800'
                         : activeBill.status === 'PAYMENT_REPORTED'
@@ -778,7 +756,7 @@ export default function StaffBillingPage() {
               </div>
 
               {/* 3-Step Verification Progress (matching 02-staff/19-payment-verification-invoice-printing.png) */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
+              <div className="rounded-xl border border-[#E5E1D8] bg-slate-50/80 p-3.5">
                 <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
                   {[
                     { step: 1, title: '1. Unpaid', sub: 'Bill issued' },
@@ -790,11 +768,11 @@ export default function StaffBillingPage() {
                     return (
                       <div key={s.step} className="flex flex-col items-center">
                         <div
-                          className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${
+                          className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${
                             reached
                               ? s.step === 3
                                 ? 'bg-emerald-600 text-white'
-                                : 'bg-[#EF5301] text-white'
+                                : 'bg-[#C84B1F] text-white'
                               : 'border border-slate-300 bg-white text-slate-400'
                           } ${current ? 'ring-4 ring-orange-100' : ''}`}
                         >
@@ -823,7 +801,7 @@ export default function StaffBillingPage() {
                       <p className="font-bold">Unverified Payment Claim</p>
                       <p className="mt-0.5 text-blue-800">
                         Verify receipt of{' '}
-                        <span className="font-extrabold">
+                        <span className="font-semibold">
                           {formatMoney(reportedPayment.amountMinor)}
                         </span>{' '}
                         in your restaurant bank / UPI app before marking Paid.
@@ -880,7 +858,7 @@ export default function StaffBillingPage() {
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
                   <div className="flex items-center gap-2 text-emerald-900">
                     <ShieldCheck className="h-5 w-5 text-emerald-600" />
-                    <span className="text-sm font-extrabold">Bill Verified &amp; Settled</span>
+                    <span className="text-sm font-semibold">Bill Verified &amp; Settled</span>
                   </div>
                   {activeBill.payments
                     .filter((p) => p.status === 'VERIFIED_PAID')
@@ -929,7 +907,7 @@ export default function StaffBillingPage() {
                       type="button"
                       disabled={submitting}
                       onClick={() => handleGenerateBill(true)}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#EF5301] bg-orange-50 py-2.5 text-xs font-extrabold text-[#EF5301] hover:bg-orange-100 disabled:opacity-50"
+                      className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#C84B1F] bg-orange-50 py-2.5 text-xs font-semibold text-[#C84B1F] hover:bg-orange-100 disabled:opacity-50"
                     >
                       <FileText className="h-4 w-4" />
                       <span>Generate Consolidated Bill Only</span>
@@ -952,14 +930,14 @@ export default function StaffBillingPage() {
                             onClick={() => setSelectedMethod(pm.value)}
                             className={`w-full flex items-center justify-between rounded-xl border p-3 text-left transition ${
                               active
-                                ? 'border-[#EF5301] bg-orange-50/40'
-                                : 'border-slate-200 hover:bg-slate-50'
+                                ? 'border-[#C84B1F] bg-orange-50/40'
+                                : 'border-[#E5E1D8] hover:bg-slate-50'
                             }`}
                           >
                             <div className="flex items-center gap-3">
                               <Icon
                                 className={`h-4 w-4 ${
-                                  active ? 'text-[#EF5301]' : 'text-slate-500'
+                                  active ? 'text-[#C84B1F]' : 'text-slate-500'
                                 }`}
                               />
                               <div>
@@ -969,10 +947,10 @@ export default function StaffBillingPage() {
                             </div>
                             <div
                               className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${
-                                active ? 'border-[#EF5301]' : 'border-slate-300'
+                                active ? 'border-[#C84B1F]' : 'border-slate-300'
                               }`}
                             >
-                              {active && <div className="h-2 w-2 rounded-full bg-[#EF5301]" />}
+                              {active && <div className="h-2 w-2 rounded-full bg-[#C84B1F]" />}
                             </div>
                           </button>
                         );
@@ -982,7 +960,7 @@ export default function StaffBillingPage() {
 
                   {/* Restaurant UPI QR Card when UPI is selected (02-staff/16) */}
                   {selectedMethod === 'RESTAURANT_UPI_QR' && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-center space-y-2">
+                    <div className="rounded-xl border border-[#E5E1D8] bg-slate-50/60 p-3.5 text-center space-y-2">
                       {paymentSettings?.isActive ? (
                         <>
                           <UpiQrCode
@@ -1009,7 +987,7 @@ export default function StaffBillingPage() {
                           </p>
                           <Link
                             href="/owner/settings"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#EF5301] hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C84B1F] hover:underline"
                           >
                             <Settings className="h-3 w-3" />
                             <span>Configure in Owner Settings</span>
@@ -1033,12 +1011,12 @@ export default function StaffBillingPage() {
                       value={paymentRefInput}
                       onChange={(e) => setPaymentRefInput(e.target.value)}
                       placeholder="e.g. UPI Ref 423116789045 or POS slip #"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#EF5301] focus:outline-none"
+                      className="w-full rounded-xl border border-[#E5E1D8] bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#C84B1F] focus:outline-none"
                     />
                   </div>
 
                   {/* Print toggle */}
-                  <label className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 cursor-pointer">
+                  <label className="flex items-center justify-between rounded-xl border border-[#E5E1D8] px-3 py-2.5 cursor-pointer">
                     <span className="flex items-center gap-2 text-xs font-bold text-slate-700">
                       <Printer className="h-4 w-4 text-slate-500" />
                       <span>Open Invoice Preview after payment</span>
@@ -1047,7 +1025,7 @@ export default function StaffBillingPage() {
                       type="checkbox"
                       checked={printAfterConfirm}
                       onChange={(e) => setPrintAfterConfirm(e.target.checked)}
-                      className="h-4 w-4 accent-[#EF5301]"
+                      className="h-4 w-4 accent-[#C84B1F]"
                     />
                   </label>
 
@@ -1056,7 +1034,7 @@ export default function StaffBillingPage() {
                     type="button"
                     disabled={submitting}
                     onClick={handleConfirmDirectPayment}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#EF5301] py-3 text-sm font-extrabold text-white shadow-md shadow-orange-600/20 hover:bg-[#d94900] transition disabled:opacity-50"
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#C84B1F] py-3 text-sm font-semibold text-white hover:bg-[#C94700] transition-colors disabled:opacity-50"
                   >
                     {submitting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1070,7 +1048,7 @@ export default function StaffBillingPage() {
                     <button
                       type="button"
                       onClick={() => setVoidModalOpen(true)}
-                      className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition"
+                      className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-[#E5E1D8] py-2 text-xs font-bold text-slate-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition"
                     >
                       <Ban className="h-3.5 w-3.5" />
                       <span>Void Bill (Manager / Owner)</span>
@@ -1097,9 +1075,9 @@ export default function StaffBillingPage() {
         >
           <form
             onSubmit={handleVoidBill}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl space-y-4"
+            className="w-full max-w-md rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-lg space-y-4"
           >
-            <h3 className="text-base font-extrabold text-slate-900">
+            <h3 className="text-base font-semibold text-slate-900">
               Void Bill {activeBill.billNumber}
             </h3>
             <p className="text-xs text-slate-600">
@@ -1116,7 +1094,7 @@ export default function StaffBillingPage() {
                 value={voidReason}
                 onChange={(e) => setVoidReason(e.target.value)}
                 placeholder="e.g. Discount adjustment or cancelled item"
-                className="w-full rounded-xl border border-slate-200 p-2.5 text-xs focus:border-[#EF5301] focus:outline-none"
+                className="w-full rounded-xl border border-[#E5E1D8] p-2.5 text-xs focus:border-[#C84B1F] focus:outline-none"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -1126,7 +1104,7 @@ export default function StaffBillingPage() {
                   setVoidModalOpen(false);
                   setVoidReason('');
                 }}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700"
+                className="rounded-xl border border-[#E5E1D8] px-4 py-2 text-xs font-bold text-slate-700"
               >
                 Cancel
               </button>

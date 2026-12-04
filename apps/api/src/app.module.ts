@@ -8,7 +8,10 @@ import { MenuModule } from './modules/menu/menu.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { StaffManagementModule } from './modules/staff-management/staff-management.module.js';
 import { BillingModule } from './modules/billing/billing.module.js';
-import { PlatformController } from './modules/platform/platform.controller.js';
+import { TablesModule } from './modules/tables/tables.module.js';
+import { OffersModule } from './modules/offers/offers.module.js';
+import { PlatformModule } from './modules/platform/platform.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { TenantContextMiddleware } from './modules/tenant/tenant-context.middleware.js';
 
 @Module({
@@ -22,8 +25,12 @@ import { TenantContextMiddleware } from './modules/tenant/tenant-context.middlew
     AnalyticsModule,
     StaffManagementModule,
     BillingModule,
+    TablesModule,
+    OffersModule,
+    PlatformModule,
+    NotificationsModule,
   ],
-  controllers: [PlatformController],
+  controllers: [],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

@@ -39,3 +39,7 @@ Thumbs.db
 
 # Coverage
 coverage/
+
+# Temporary test & scratch artifacts
+.test-postgres-instance/
+scratch/

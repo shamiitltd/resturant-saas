@@ -26,20 +26,20 @@ export function InvoicePreviewModal({ bill, onClose }: InvoicePreviewModalProps)
       aria-modal="true"
       aria-labelledby="invoice-preview-title"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[#E5E1D8] bg-white shadow-lg">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 print:hidden">
+        <div className="flex items-center justify-between border-b border-[#E5E1D8] px-5 py-3.5 print:hidden">
           <div className="flex items-center gap-3">
             <h2 id="invoice-preview-title" className="text-base font-bold text-slate-900">
               Invoice Preview
             </h2>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+            <div className="inline-flex rounded-lg border border-[#E5E1D8] bg-slate-100 p-0.5 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setFormat('THERMAL')}
                 className={`rounded-md px-2.5 py-1 transition ${
                   format === 'THERMAL'
-                    ? 'bg-white text-[#EF5301] shadow-xs'
+                    ? 'bg-white text-[#C84B1F] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -50,7 +50,7 @@ export function InvoicePreviewModal({ bill, onClose }: InvoicePreviewModalProps)
                 onClick={() => setFormat('A4')}
                 className={`rounded-md px-2.5 py-1 transition ${
                   format === 'A4'
-                    ? 'bg-white text-[#EF5301] shadow-xs'
+                    ? 'bg-white text-[#C84B1F] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -72,14 +72,14 @@ export function InvoicePreviewModal({ bill, onClose }: InvoicePreviewModalProps)
         {/* Printable Receipt Body */}
         <div className="flex-1 overflow-y-auto bg-slate-100 p-6 flex justify-center print:bg-white print:p-0">
           <div
-            className={`bg-white border border-slate-200 shadow-sm p-6 text-slate-900 print:border-0 print:shadow-none ${
+            className={`bg-white border border-[#E5E1D8] shadow-sm p-6 text-slate-900 print:border-0 print:shadow-none ${
               format === 'THERMAL' ? 'w-[320px] font-mono text-xs' : 'w-full max-w-[580px] text-sm'
             }`}
           >
             <div className="text-center border-b border-dashed border-slate-300 pb-4">
-              <p className="text-base font-black tracking-tight">{bill.tenantName || 'Restaurant'}</p>
+              <p className="text-base font-semibold tracking-tight">{bill.tenantName || 'Restaurant'}</p>
               <p className="text-xs text-slate-600 mt-0.5">{bill.locationName || 'Main Branch'}</p>
-              <p className="mt-2 inline-block rounded-full bg-slate-100 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+              <p className="mt-2 inline-block rounded-full bg-slate-100 px-3 py-0.5 text-[11px] font-bold uppercase tracking-normal text-slate-700">
                 Dine-In Consolidated Invoice
               </p>
             </div>
@@ -156,7 +156,7 @@ export function InvoicePreviewModal({ bill, onClose }: InvoicePreviewModalProps)
                   <span>-{formatMoney(bill.discountMinor)}</span>
                 </div>
               )}
-              <div className="flex justify-between items-center rounded-lg bg-slate-100 px-2.5 py-2 text-sm font-black text-slate-900">
+              <div className="flex justify-between items-center rounded-lg bg-slate-100 px-2.5 py-2 text-sm font-semibold text-slate-900">
                 <span>Grand Total</span>
                 <span>{formatMoney(bill.totalMinor)}</span>
               </div>
@@ -183,18 +183,18 @@ export function InvoicePreviewModal({ bill, onClose }: InvoicePreviewModalProps)
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-5 py-3.5 print:hidden">
+        <div className="flex items-center justify-end gap-3 border-t border-[#E5E1D8] px-5 py-3.5 print:hidden">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="rounded-xl border border-[#E5E1D8] px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             Close
           </button>
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#EF5301] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#d94900] transition"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#C84B1F] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#d94900] transition"
           >
             <Printer className="h-4 w-4" />
             <span>Print Invoice</span>

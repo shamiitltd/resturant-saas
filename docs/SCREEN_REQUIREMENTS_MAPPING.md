@@ -42,6 +42,28 @@ Use this document to connect every numbered UI reference to product behavior and
 | `03-owner/23-branch-specific-configuration.png` | Outlet Tax & Payment Config | Owner / Manager | `/owner/settings` | `FR-PAY-02`, `FR-TEN-02` | `GET /v1/owner/payment-settings`, `PUT /v1/owner/payment-settings` | `OWNER`, `MANAGER` | **Implemented** |
 | `01-customer/04-order-tracking-desktop.png` | Diner Consolidated Bill & UPI Ref | Diner | `/[tenantSlug]/order/[orderId]` | `FR-PAY-02`, `FR-PAY-05` | `GET /v1/customer/sessions/:token/bill`, `POST /v1/customer/sessions/:token/bill/payment-reference` | Customer Session Token | **Implemented** |
 
+## Phase F: Owner Table & QR Code Management Mapping
+| Asset Path | Screen Name | Role | Route | PRD Requirement IDs | API / Data Dependencies | Permission Scope | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `03-owner/06-tables-floor-plans-reservations.png` | Tables & Section Overview | Owner / Manager | `/owner/tables` | `FR-OWN-02`, `FR-ORD-01` | `GET /v1/owner/tables` | `OWNER`, `MANAGER` | **Implemented** |
+| `03-owner/40-table-floor-plan-management.png` | Table Management & Inspector | Owner / Manager | `/owner/tables` | `FR-OWN-02` | `POST /v1/owner/tables`, `PATCH /v1/owner/tables/:id`, `DELETE /v1/owner/tables/:id` | `OWNER`, `MANAGER` | **Implemented** |
+| `03-owner/41-table-configuration-qr-code.png` | Table Configuration & QR Standee | Owner / Manager | `/owner/tables` | `FR-OWN-02`, `FR-ORD-01` | `POST /v1/owner/tables/:id/rotate-qr` | `OWNER`, `MANAGER` | **Implemented** |
+
+## Phase G: Offers, Coupons & Promotions Mapping
+| Asset Path | Screen Name | Role | Route | PRD Requirement IDs | API / Data Dependencies | Permission Scope | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `03-owner/07-offers-coupons-promotions.png` | Offers, Coupons & Promotions | Owner / Manager | `/owner/offers` | `FR-OWN-03`, `FR-OWN-04` | `GET /v1/owner/offers`, `PATCH /v1/owner/offers/:id`, `DELETE /v1/owner/offers/:id` | `OWNER`, `MANAGER` | **Implemented** |
+| `03-owner/19-offer-discount-creation.png` | Offer / Discount Creation Modal | Owner / Manager | `/owner/offers` | `FR-OWN-03`, `FR-OWN-04` | `POST /v1/owner/offers` | `OWNER`, `MANAGER` | **Implemented** |
+| `01-customer/04-order-cart-review.png` | Diner Cart Promo Code & Discount | Diner | `/[tenantSlug]/cart` | `FR-OWN-03`, `FR-OWN-04`, `FR-ORD-05` | `GET /v1/public/offers/:tenantSlug`, `POST /v1/customer/offers/validate`, `POST /v1/customer/orders` | Public / Customer Session | **Implemented** |
+
+## Phase H: Super Admin Platform Console Mapping
+| Asset Path | Screen Name | Role | Route | PRD Requirement IDs | API / Data Dependencies | Permission Scope | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `04-super-admin/01-platform-dashboard.png` | Platform Overview Dashboard | Super Admin | `/admin/dashboard` | `FR-SA-01`, `FR-SA-06` | `GET /v1/platform/dashboard` | `PLATFORM_ADMIN` | **Implemented** |
+| `04-super-admin/02-tenant-restaurant-management.png` | Tenant & Restaurant Management | Super Admin | `/admin/tenants` | `FR-TEN-03`, `FR-SA-01`, `FR-SA-06` | `GET /v1/platform/tenants`, `POST /v1/platform/tenants`, `PATCH /v1/platform/tenants/:id/status`, `PATCH /v1/platform/tenants/:id/subscription` | `PLATFORM_ADMIN` | **Implemented** |
+| `04-super-admin/05-subscription-plans-entitlements.png` | Subscription Plans & Entitlements | Super Admin | `/admin/subscriptions` | `FR-SA-02` | `GET /v1/platform/plans`, `POST /v1/platform/plans`, `PATCH /v1/platform/plans/:id` | `PLATFORM_ADMIN` | **Implemented** |
+| `04-super-admin/11-audit-logs-platform-activity.png` | Platform Audit Logs | Super Admin | `/admin/audit` | `FR-SA-01`, `FR-TEN-03` | `GET /v1/platform/audit-logs` | `PLATFORM_ADMIN` | **Implemented** |
+
 ---
 
 ## 113 UI References Traceability Matrix

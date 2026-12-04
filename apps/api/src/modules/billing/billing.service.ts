@@ -4,10 +4,12 @@ import {
   NotFoundException,
   ForbiddenException,
   UnauthorizedException,
+  Optional,
 } from '@nestjs/common';
 import * as crypto from 'node:crypto';
 import type pg from 'pg';
 import { DatabaseService } from '../../database/database.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import type {
   TenantContextDto,
   RestaurantPaymentSettingsDto,
@@ -31,7 +33,10 @@ const VALID_METHODS: RestaurantPaymentMethod[] = ['RESTAURANT_UPI_QR', 'CASH', '
 
 @Injectable()
 export class BillingService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() private readonly notifications?: NotificationsService
+  ) {}
 
   private hasPermission(tenantContext: TenantContextDto, permissionCode: string): boolean {
     if (tenantContext.actorType === 'PLATFORM_ADMIN') return true;
@@ -1336,6 +1341,9 @@ export class BillingService {
       throw new BadRequestException('Please enter a valid UPI transaction reference (4-64 alphanumeric characters)');
     }
 
+    let notifyTenantId = '';
+    let notifyLocationId = '';
+
     await this.db.transaction(async (client) => {
       const sessionRes = await client.query<{
         id: string;
@@ -1357,6 +1365,8 @@ export class BillingService {
         throw new NotFoundException('Invalid or expired table session');
       }
       const session = sessionRes.rows[0];
+      notifyTenantId = session.tenant_id;
+      notifyLocationId = session.location_id;
 
       // Idempotency check
       const dupRes = await client.query<{ id: string }>(
@@ -1445,6 +1455,20 @@ export class BillingService {
         ]
       );
     });
+
+    if (this.notifications && notifyTenantId) {
+      this.notifications
+        .notifyTenantUsers({
+          tenantId: notifyTenantId,
+          locationId: notifyLocationId || null,
+          roleCodes: ['OWNER', 'RESTAURANT_OWNER', 'MANAGER', 'RECEPTIONIST'],
+          category: 'BILLING',
+          title: 'UPI payment reference submitted',
+          body: `Diner submitted reference ${ref} for verification.`,
+          actionUrl: '/staff/billing',
+        })
+        .catch(() => {});
+    }
 
     return this.getCustomerSessionBill(sessionToken);
   }

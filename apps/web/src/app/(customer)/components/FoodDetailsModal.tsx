@@ -110,7 +110,7 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
-      <div className="relative flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in-50 slide-in-from-bottom-5">
+      <div className="relative flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl sm:rounded-xl bg-white border border-slate-200 shadow-lg overflow-hidden">
         {/* Header / Close */}
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div className="flex items-center gap-2">
@@ -143,7 +143,7 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
           {/* Item details */}
           <div>
             <div className="flex items-baseline justify-between">
-              <span className="font-extrabold text-slate-900 text-xl">₹{formattedBasePrice}</span>
+              <span className="font-semibold tabular-nums text-slate-900 text-xl">₹{formattedBasePrice}</span>
               {item.prepTimeMinutes && (
                 <span className="text-xs text-slate-500 font-medium">⏱ ~{item.prepTimeMinutes} mins</span>
               )}
@@ -266,7 +266,7 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
             <button
               type="button"
               onClick={handleSubmit}
-              className="flex-1 rounded-xl bg-orange-600 py-3 px-4 font-bold text-white shadow-md shadow-orange-200 transition hover:bg-orange-700 active:scale-[0.99]"
+              className="flex-1 rounded-xl bg-[#C84B1F] py-3 px-4 font-semibold text-white transition-colors hover:bg-[#AC3D16] active:scale-[0.99]"
             >
               Add to Cart • ₹{formattedTotalPrice}
             </button>
