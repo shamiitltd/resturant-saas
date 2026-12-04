@@ -97,10 +97,15 @@ export class CustomerService {
       throw new ForbiddenException('Restaurant branch is currently not accepting orders.');
     }
 
-    // SEC-QR-02: Check table status
+    // SEC-QR-02: Check table status & QR ordering toggle
     if (row.table_status === 'OUT_OF_SERVICE' || row.table_status === 'INACTIVE') {
       throw new ForbiddenException(
         `Table is currently ${row.table_status.toLowerCase().replace('_', ' ')}. Please ask staff for seating assistance.`
+      );
+    }
+    if (!row.allow_qr_ordering) {
+      throw new ForbiddenException(
+        'QR ordering is currently disabled for this table. Please ask staff to take your order.'
       );
     }
 

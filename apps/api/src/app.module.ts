@@ -12,6 +12,7 @@ import { TablesModule } from './modules/tables/tables.module.js';
 import { OffersModule } from './modules/offers/offers.module.js';
 import { PlatformModule } from './modules/platform/platform.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { ReservationsModule } from './modules/reservations/reservations.module.js';
 import { TenantContextMiddleware } from './modules/tenant/tenant-context.middleware.js';
 
 @Module({
@@ -29,6 +30,7 @@ import { TenantContextMiddleware } from './modules/tenant/tenant-context.middlew
     OffersModule,
     PlatformModule,
     NotificationsModule,
+    ReservationsModule,
   ],
   controllers: [],
 })
