@@ -10,20 +10,7 @@ import {
   CheckCircle2,
   AlertCircle,
   XCircle,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  TrendingUp,
-  Armchair,
-  Phone,
-  Mail,
   UserCheck,
-  UserX,
-  BellRing,
-  Filter,
-  Sparkles,
-  Layers,
-  Info,
   RotateCw,
 } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api';
@@ -38,7 +25,67 @@ import type {
   CreateWaitlistRequestDto,
 } from '@restaurant-saas/contracts';
 
-type ActiveTab = 'reservations' | 'calendar' | 'waitlist' | 'rules' | 'history';
+type ActiveTab = 'reservations' | 'calendar' | 'waitlist';
+
+const STATUS_META: Record<
+  string,
+  { label: string; dotClass: string; textClass: string }
+> = {
+  CONFIRMED: {
+    label: 'Confirmed',
+    dotClass: 'bg-[#16A34A]',
+    textClass: 'text-[#166534]',
+  },
+  SEATED: {
+    label: 'Seated',
+    dotClass: 'bg-[#C84B1F]',
+    textClass: 'text-[#9A3412]',
+  },
+  COMPLETED: {
+    label: 'Completed',
+    dotClass: 'bg-[#7A756D]',
+    textClass: 'text-[#524F49]',
+  },
+  PENDING: {
+    label: 'Pending',
+    dotClass: 'bg-[#D97706]',
+    textClass: 'text-[#92400E]',
+  },
+  CANCELLED: {
+    label: 'Cancelled',
+    dotClass: 'bg-[#DC2626]',
+    textClass: 'text-[#991B1B]',
+  },
+  NO_SHOW: {
+    label: 'No show',
+    dotClass: 'bg-[#DC2626]',
+    textClass: 'text-[#991B1B]',
+  },
+  WAITING: {
+    label: 'Waiting',
+    dotClass: 'bg-[#D97706]',
+    textClass: 'text-[#92400E]',
+  },
+  NOTIFIED: {
+    label: 'Notified',
+    dotClass: 'bg-[#C84B1F]',
+    textClass: 'text-[#9A3412]',
+  },
+};
+
+function StatusDotLabel({ status }: { status: string }) {
+  const meta = STATUS_META[status] ?? {
+    label: status.charAt(0) + status.slice(1).toLowerCase(),
+    dotClass: 'bg-[#7A756D]',
+    textClass: 'text-[#524F49]',
+  };
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${meta.textClass}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+      {meta.label}
+    </span>
+  );
+}
 
 export default function OwnerReservationsPage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('reservations');
@@ -52,7 +99,6 @@ export default function OwnerReservationsPage() {
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const [sectionFilter, setSectionFilter] = useState<string>('ALL');
 
   // Data states
   const [reservationsData, setReservationsData] = useState<ReservationsOverviewDto | null>(null);
@@ -81,18 +127,15 @@ export default function OwnerReservationsPage() {
   const [isSubmittingWl, setIsSubmittingWl] = useState(false);
 
   // Quick action table modal
-  const [actionReservationId, setActionReservationId] = useState<string | null>(null);
   const [actionWaitlistId, setActionWaitlistId] = useState<string | null>(null);
   const [assignTableModalOpen, setAssignTableModalOpen] = useState(false);
   const [selectedTableForAssignment, setSelectedTableForAssignment] = useState('');
 
-  // Load data
   const loadData = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      // Load reservations overview
       const resRes = await fetchWithAuth<ReservationsOverviewDto>(
         `/v1/owner/reservations?date=${selectedDate}`
       );
@@ -100,19 +143,17 @@ export default function OwnerReservationsPage() {
         setReservationsData(resRes);
       }
 
-      // Load waitlist overview
-      const wlRes = await fetchWithAuth<WaitlistOverviewDto>(`/v1/owner/waitlist`);
+      const wlRes = await fetchWithAuth<WaitlistOverviewDto>('/v1/owner/waitlist');
       if (wlRes) {
         setWaitlistData(wlRes);
       }
 
-      // Load tables for assigning
-      const tablesRes = await fetchWithAuth<OwnerTablesOverviewDto>(`/v1/owner/tables`);
+      const tablesRes = await fetchWithAuth<OwnerTablesOverviewDto>('/v1/owner/tables');
       if (tablesRes?.tables) {
         setTablesList(tablesRes.tables);
       }
     } catch (err: any) {
-      setError(err?.message || 'Failed to load reservations and waitlist data');
+      setError(err?.message || 'Failed to load reservations and waitlist');
     } finally {
       setLoading(false);
     }
@@ -127,11 +168,10 @@ export default function OwnerReservationsPage() {
     setTimeout(() => setSuccessMessage(null), 5000);
   };
 
-  // Handle New Reservation submit
   const handleCreateReservation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resGuestName.trim() || !resGuestPhone.trim()) {
-      setError('Please provide guest name and contact number');
+      setError('Guest name and phone number are required');
       return;
     }
     try {
@@ -156,8 +196,7 @@ export default function OwnerReservationsPage() {
       });
 
       if (res) {
-        showNotification(`Reservation ${res.reservationCode} created for ${res.guestName}!`);
-        // Reset form
+        showNotification(`Reservation ${res.reservationCode} created for ${res.guestName}`);
         setResGuestName('');
         setResGuestPhone('');
         setResGuestEmail('');
@@ -174,11 +213,10 @@ export default function OwnerReservationsPage() {
     }
   };
 
-  // Handle Add to Waitlist submit
   const handleAddWaitlist = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!wlGuestName.trim() || !wlGuestPhone.trim()) {
-      setError('Please provide guest name and phone number for waitlist');
+      setError('Guest name and phone number are required for waitlist');
       return;
     }
     try {
@@ -199,7 +237,7 @@ export default function OwnerReservationsPage() {
       });
 
       if (res) {
-        showNotification(`Guest ${res.guestName} added to waitlist (Queue #${res.queueNumber})!`);
+        showNotification(`${res.guestName} added to waitlist (Queue #${res.queueNumber})`);
         setWlGuestName('');
         setWlGuestPhone('');
         setWlPartySize(2);
@@ -213,7 +251,6 @@ export default function OwnerReservationsPage() {
     }
   };
 
-  // Update reservation status (SEATED, CANCELLED, NO_SHOW, COMPLETED)
   const handleUpdateReservationStatus = async (
     id: string,
     status: 'SEATED' | 'CANCELLED' | 'NO_SHOW' | 'CONFIRMED' | 'COMPLETED',
@@ -226,15 +263,14 @@ export default function OwnerReservationsPage() {
         body: JSON.stringify({ status, tableId }),
       });
       if (res) {
-        showNotification(`Reservation marked as ${status}`);
+        showNotification(`Reservation updated to ${status.toLowerCase()}`);
         loadData();
       }
     } catch (err: any) {
-      setError(err?.message || `Failed to update reservation status`);
+      setError(err?.message || 'Failed to update reservation');
     }
   };
 
-  // Update waitlist status (NOTIFIED, SEATED, CANCELLED, NO_SHOW, COMPLETED)
   const handleUpdateWaitlistStatus = async (
     id: string,
     status: 'WAITING' | 'NOTIFIED' | 'SEATED' | 'CANCELLED' | 'NO_SHOW' | 'COMPLETED',
@@ -247,15 +283,14 @@ export default function OwnerReservationsPage() {
         body: JSON.stringify({ status, assignedTableId: tableId }),
       });
       if (res) {
-        showNotification(`Waitlist guest status updated to ${status}`);
+        showNotification(`Waitlist guest updated to ${status.toLowerCase()}`);
         loadData();
       }
     } catch (err: any) {
-      setError(err?.message || `Failed to update waitlist guest status`);
+      setError(err?.message || 'Failed to update waitlist guest');
     }
   };
 
-  // Seat next waiting guest
   const handleSeatNextGuest = () => {
     const nextInQueue = waitlistData?.waitlist.find((w) => w.status === 'WAITING');
     if (!nextInQueue) {
@@ -266,27 +301,25 @@ export default function OwnerReservationsPage() {
     setAssignTableModalOpen(true);
   };
 
-  // Filtered reservations
   const filteredReservations = useMemo(() => {
     if (!reservationsData?.reservations) return [];
+    const q = searchQuery.toLowerCase();
     return reservationsData.reservations.filter((r) => {
       const matchesSearch =
-        r.guestName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        r.guestName.toLowerCase().includes(q) ||
         r.guestPhone.includes(searchQuery) ||
-        r.reservationCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (r.tableCode && r.tableCode.toLowerCase().includes(searchQuery.toLowerCase()));
+        r.reservationCode.toLowerCase().includes(q) ||
+        (r.tableCode && r.tableCode.toLowerCase().includes(q));
 
       const matchesStatus = statusFilter === 'ALL' || r.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
   }, [reservationsData, searchQuery, statusFilter]);
 
-  // Available tables count
   const availableTables = useMemo(() => {
     return tablesList.filter((t) => t.status === 'AVAILABLE');
   }, [tablesList]);
 
-  // Unique sections
   const sections = useMemo(() => {
     const s = new Set<string>();
     tablesList.forEach((t) => {
@@ -295,371 +328,339 @@ export default function OwnerReservationsPage() {
     return Array.from(s);
   }, [tablesList]);
 
+  const occupancyPercent = useMemo(() => {
+    if (tablesList.length === 0) return 0;
+    const active = tablesList.filter(
+      (t) => t.status === 'OCCUPIED' || t.status === 'RESERVED'
+    ).length;
+    return Math.round((active / tablesList.length) * 100);
+  }, [tablesList]);
+
   return (
-    <div className="min-w-0 max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-2 border-b border-slate-200">
+    <div className="min-w-0 space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col gap-4 border-b border-[#E5E1D8] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-            <span className="p-2.5 rounded-xl bg-orange-500/10 text-orange-600">
-              <CalendarIcon className="w-7 h-7" />
-            </span>
-            Table Reservations & Walk-in Waitlist
+          <h1 className="text-2xl font-medium text-[#161513]">
+            Reservations &amp; waitlist
           </h1>
-          <p className="text-sm md:text-base text-slate-500 mt-1">
-            Manage table reservations, time slot calendar availability, and live walk-in guest queues.
+          <p className="mt-1 text-sm text-[#524F49]">
+            Table bookings, timeline availability, and walk-in guest queue
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => loadData()}
-            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
+            aria-label="Refresh reservations and waitlist"
             title="Refresh"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-white text-[#524F49] transition-colors hover:bg-[#EFECE6] hover:text-[#161513]"
           >
-            <RotateCw className="w-5 h-5" />
+            <RotateCw className="h-4 w-4" strokeWidth={1.5} />
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('reservations')}
-            className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-semibold rounded-xl shadow-sm transition-colors flex items-center gap-2 text-sm"
+            className="flex h-9 items-center gap-2 rounded-lg bg-[#C84B1F] px-4 text-sm font-medium text-white transition-colors hover:bg-[#B03F17]"
           >
-            <Plus className="w-4 h-4" />
-            New Reservation
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
+            New reservation
           </button>
         </div>
       </div>
 
-      {/* Notifications */}
+      {/* Status Feedback */}
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-3 text-sm">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-sm text-[#166534]">
+          <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>{successMessage}</span>
         </div>
       )}
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-3 text-sm">
-          <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+          <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Navigation Sub-Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200 text-sm font-semibold">
+      {/* Sub-navigation Tabs */}
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#E5E1D8] bg-[#EFECE6] p-1 text-xs font-medium">
         <button
+          type="button"
           onClick={() => setActiveTab('reservations')}
-          className={`px-4 py-2.5 rounded-t-lg transition-colors border-b-2 flex items-center gap-2 whitespace-nowrap ${
+          className={`flex items-center gap-2 rounded-md px-3 py-1.5 transition-colors ${
             activeTab === 'reservations'
-              ? 'border-orange-600 text-orange-600 bg-orange-50/50'
-              : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              ? 'bg-white text-[#161513]'
+              : 'text-[#524F49] hover:text-[#161513]'
           }`}
         >
-          <CalendarIcon className="w-4 h-4" />
-          Reservations List
+          <CalendarIcon className="h-4 w-4 text-[#7A756D]" strokeWidth={1.5} />
+          Reservations list
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('calendar')}
-          className={`px-4 py-2.5 rounded-t-lg transition-colors border-b-2 flex items-center gap-2 whitespace-nowrap ${
+          className={`flex items-center gap-2 rounded-md px-3 py-1.5 transition-colors ${
             activeTab === 'calendar'
-              ? 'border-orange-600 text-orange-600 bg-orange-50/50'
-              : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              ? 'bg-white text-[#161513]'
+              : 'text-[#524F49] hover:text-[#161513]'
           }`}
         >
-          <Clock className="w-4 h-4" />
-          Booking Calendar & Timeline
+          <Clock className="h-4 w-4 text-[#7A756D]" strokeWidth={1.5} />
+          Booking timeline
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('waitlist')}
-          className={`px-4 py-2.5 rounded-t-lg transition-colors border-b-2 flex items-center gap-2 whitespace-nowrap ${
+          className={`flex items-center gap-2 rounded-md px-3 py-1.5 transition-colors ${
             activeTab === 'waitlist'
-              ? 'border-orange-600 text-orange-600 bg-orange-50/50'
-              : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              ? 'bg-white text-[#161513]'
+              : 'text-[#524F49] hover:text-[#161513]'
           }`}
         >
-          <Users className="w-4 h-4" />
-          Waitlist & Walk-ins
+          <Users className="h-4 w-4 text-[#7A756D]" strokeWidth={1.5} />
+          Waitlist &amp; walk-ins
           {waitlistData?.summary.totalWaiting ? (
-            <span className="ml-1.5 px-2 py-0.5 text-xs rounded-full bg-orange-100 text-orange-700 font-bold">
+            <span className="rounded-md bg-[#EFECE6] px-1.5 py-0.5 font-mono-code text-[11px] tabular-nums text-[#C84B1F]">
               {waitlistData.summary.totalWaiting}
             </span>
           ) : null}
         </button>
       </div>
 
-      {/* Stat Cards Row */}
+      {/* Stat Strip */}
       {activeTab === 'waitlist' ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">In Waitlist</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-slate-900">
-                {waitlistData?.summary.totalWaiting ?? 0}
-              </span>
-              <Users className="w-5 h-5 text-violet-500" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">In waitlist</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {waitlistData?.summary.totalWaiting ?? 0}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Notified</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-blue-600">
-                {waitlistData?.summary.notified ?? 0}
-              </span>
-              <BellRing className="w-5 h-5 text-blue-500" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Notified</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {waitlistData?.summary.notified ?? 0}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Seated Today</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-emerald-600">
-                {waitlistData?.summary.seatedToday ?? 0}
-              </span>
-              <UserCheck className="w-5 h-5 text-emerald-500" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Seated today</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {waitlistData?.summary.seatedToday ?? 0}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Avg Wait Time</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-slate-900">
-                {waitlistData?.summary.avgWaitMinutes ?? 15} <span className="text-sm font-normal text-slate-500">min</span>
-              </span>
-              <Clock className="w-5 h-5 text-amber-500" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Avg wait</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {waitlistData?.summary.avgWaitMinutes ?? 15}{' '}
+              <span className="text-xs font-normal text-[#7A756D]">min</span>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Available Tables</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-slate-900">{availableTables.length}</span>
-              <Armchair className="w-5 h-5 text-emerald-500" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Available tables</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {availableTables.length}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Est. Next Wait</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-slate-900">
-                {(waitlistData?.summary.totalWaiting ?? 0) * 10 || 15} <span className="text-sm font-normal text-slate-500">min</span>
-              </span>
-              <TrendingUp className="w-5 h-5 text-rose-500" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Est. next wait</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {(waitlistData?.summary.totalWaiting ?? 0) * 10 || 15}{' '}
+              <span className="text-xs font-normal text-[#7A756D]">min</span>
             </div>
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Total Bookings</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-slate-900">
-                {reservationsData?.summary.totalReservations ?? 0}
-              </span>
-              <CalendarIcon className="w-5 h-5 text-blue-500" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Total bookings</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {reservationsData?.summary.totalReservations ?? 0}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Confirmed</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-emerald-600">
-                {reservationsData?.summary.confirmed ?? 0}
-              </span>
-              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Confirmed</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {reservationsData?.summary.confirmed ?? 0}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Pending</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-amber-600">
-                {reservationsData?.summary.pending ?? 0}
-              </span>
-              <Clock className="w-5 h-5 text-amber-500" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Pending</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {reservationsData?.summary.pending ?? 0}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Seated</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-blue-600">
-                {reservationsData?.summary.seated ?? 0}
-              </span>
-              <UserCheck className="w-5 h-5 text-blue-500" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Seated</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {reservationsData?.summary.seated ?? 0}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Cancelled / No-Show</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-rose-600">
-                {(reservationsData?.summary.cancelled ?? 0) + (reservationsData?.summary.noShow ?? 0)}
-              </span>
-              <XCircle className="w-5 h-5 text-rose-500" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Cancelled / No show</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#7A756D]">
+              {(reservationsData?.summary.cancelled ?? 0) +
+                (reservationsData?.summary.noShow ?? 0)}
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Est. Occupancy</span>
-            <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-black text-slate-900">
-                {tablesList.length > 0
-                  ? Math.round(
-                      ((tablesList.filter((t) => t.status === 'OCCUPIED' || t.status === 'RESERVED')
-                        .length /
-                        tablesList.length) *
-                        100)
-                    )
-                  : 0}
-                %
-              </span>
-              <Armchair className="w-5 h-5 text-slate-400" />
+          <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+            <div className="text-xs text-[#7A756D]">Occupancy</div>
+            <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+              {occupancyPercent}%
             </div>
           </div>
         </div>
       )}
 
-      {/* Main Content Area */}
+      {/* Tab 1: Reservations List */}
       {activeTab === 'reservations' && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 min-w-0">
-          {/* Left: Reservations Table (8 Cols) */}
-          <div className="xl:col-span-8 space-y-4 min-w-0">
-            {/* Filter and Search Bar */}
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-12">
+          {/* Left: Reservations Table */}
+          <div className="min-w-0 space-y-4 xl:col-span-8">
+            <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E1D8] bg-white p-3 sm:flex-row sm:items-center">
               <div className="flex items-center gap-2">
                 <input
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  aria-label="Reservation date"
+                  className="h-9 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-xs font-medium tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                 />
                 <button
+                  type="button"
                   onClick={() => setSelectedDate(new Date().toISOString().split('T')[0])}
-                  className="px-3 py-2 text-xs font-bold text-orange-600 bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors"
+                  className="h-9 rounded-lg border border-[#E5E1D8] bg-[#EFECE6] px-3 text-xs font-medium text-[#161513] transition-colors hover:bg-[#E5E1D8]"
                 >
                   Today
                 </button>
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="relative flex-1 md:w-64">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <div className="relative flex-1 sm:w-60">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7A756D]"
+                    strokeWidth={1.5}
+                  />
                   <input
                     type="text"
-                    placeholder="Search guest, phone, table..."
+                    placeholder="Search guest, phone, table"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] pl-9 pr-3 text-sm text-[#161513] placeholder:text-[#7A756D] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
 
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  aria-label="Filter by status"
+                  className="h-9 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-xs font-medium text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                 >
-                  <option value="ALL">All Status</option>
+                  <option value="ALL">All status</option>
                   <option value="CONFIRMED">Confirmed</option>
                   <option value="PENDING">Pending</option>
                   <option value="SEATED">Seated</option>
                   <option value="COMPLETED">Completed</option>
                   <option value="CANCELLED">Cancelled</option>
-                  <option value="NO_SHOW">No Show</option>
+                  <option value="NO_SHOW">No show</option>
                 </select>
               </div>
             </div>
 
-            {/* Reservations List Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-w-0">
-              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-                <h3 className="font-bold text-slate-900 text-base">
-                  Reservations for {selectedDate} ({filteredReservations.length})
-                </h3>
-                <span className="text-xs text-slate-500">Live operational booking list</span>
+            <div className="min-w-0 overflow-hidden rounded-xl border border-[#E5E1D8] bg-white">
+              <div className="flex items-center justify-between border-b border-[#E5E1D8] px-4 py-3">
+                <h2 className="text-sm font-medium text-[#161513]">
+                  Bookings for <span className="tabular-nums">{selectedDate}</span> (
+                  <span className="tabular-nums">{filteredReservations.length}</span>)
+                </h2>
+                <span className="text-xs text-[#7A756D]">Live operational list</span>
               </div>
 
-              {filteredReservations.length === 0 ? (
-                <div className="p-12 text-center">
-                  <CalendarIcon className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                  <p className="text-base font-bold text-slate-700">No reservations found for this date</p>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Create a new booking using the form on the right or select another date.
+              {loading && !reservationsData ? (
+                <div className="p-10 text-center text-sm text-[#7A756D]">
+                  Loading reservations...
+                </div>
+              ) : filteredReservations.length === 0 ? (
+                <div className="p-12 text-center text-[#7A756D]">
+                  <CalendarIcon className="mx-auto mb-2 h-5 w-5" strokeWidth={1.5} />
+                  <p className="text-sm font-medium text-[#524F49]">
+                    No reservations found for this date
+                  </p>
+                  <p className="mt-1 text-xs text-[#7A756D]">
+                    Create a booking on the right or pick another date
                   </p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider font-semibold">
+                    <thead className="border-b border-[#E5E1D8] bg-[#F7F6F2] text-xs font-medium text-[#524F49]">
                       <tr>
-                        <th className="px-4 py-3">Code / Guest</th>
-                        <th className="px-4 py-3">Phone</th>
-                        <th className="px-4 py-3">Party</th>
-                        <th className="px-4 py-3">Table</th>
-                        <th className="px-4 py-3">Time</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3 text-right">Actions</th>
+                        <th className="px-4 py-3 font-medium">Guest</th>
+                        <th className="px-4 py-3 font-medium">Phone</th>
+                        <th className="px-4 py-3 font-medium">Party</th>
+                        <th className="px-4 py-3 font-medium">Table</th>
+                        <th className="px-4 py-3 font-medium">Time</th>
+                        <th className="px-4 py-3 font-medium">Status</th>
+                        <th className="px-4 py-3 text-right font-medium">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-[#E5E1D8]">
                       {filteredReservations.map((r) => (
-                        <tr key={r.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="px-4 py-3.5">
-                            <div className="font-bold text-slate-900">{r.guestName}</div>
-                            <div className="text-xs text-slate-400 font-mono">{r.reservationCode}</div>
+                        <tr key={r.id} className="transition-colors hover:bg-[#F7F6F2]">
+                          <td className="px-4 py-3">
+                            <div className="font-medium text-[#161513]">{r.guestName}</div>
+                            <div className="font-mono-code text-xs tabular-nums text-[#7A756D]">
+                              {r.reservationCode}
+                            </div>
                           </td>
-                          <td className="px-4 py-3.5 text-slate-600 font-mono text-xs">
+                          <td className="px-4 py-3 font-mono-code text-xs tabular-nums text-[#524F49]">
                             {r.guestPhone}
                           </td>
-                          <td className="px-4 py-3.5">
-                            <span className="inline-flex items-center gap-1 font-semibold text-slate-800">
-                              <Users className="w-3.5 h-3.5 text-slate-400" />
-                              {r.partySize}
-                            </span>
+                          <td className="px-4 py-3 tabular-nums text-[#161513]">
+                            {r.partySize}
                           </td>
-                          <td className="px-4 py-3.5">
+                          <td className="px-4 py-3">
                             {r.tableCode ? (
-                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800">
+                              <span className="rounded-md border border-[#E5E1D8] bg-[#F7F6F2] px-2 py-0.5 font-mono-code text-xs font-medium tabular-nums text-[#161513]">
                                 {r.tableCode}
                               </span>
                             ) : (
-                              <span className="text-xs text-slate-400 italic">Unassigned</span>
+                              <span className="text-xs text-[#7A756D]">Unassigned</span>
                             )}
                           </td>
-                          <td className="px-4 py-3.5 text-slate-700 font-medium whitespace-nowrap">
-                            {r.startTime.slice(0, 5)} - {r.endTime.slice(0, 5)}
+                          <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-[#524F49]">
+                            {r.startTime.slice(0, 5)} – {r.endTime.slice(0, 5)}
                           </td>
-                          <td className="px-4 py-3.5">
-                            <span
-                              className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
-                                r.status === 'CONFIRMED'
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : r.status === 'SEATED'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                  : r.status === 'COMPLETED'
-                                  ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                  : r.status === 'PENDING'
-                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                  : 'bg-rose-50 text-rose-700 border-rose-200'
-                              }`}
-                            >
-                              {r.status}
-                            </span>
+                          <td className="px-4 py-3">
+                            <StatusDotLabel status={r.status} />
                           </td>
-                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <td className="whitespace-nowrap px-4 py-3 text-right">
                             {r.status === 'SEATED' ? (
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
+                                  type="button"
                                   onClick={() => handleUpdateReservationStatus(r.id, 'COMPLETED')}
-                                  className="px-2.5 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold shadow-xs"
-                                  title="Mark Dining Completed & Free Table"
+                                  className="h-7 rounded-md bg-[#161513] px-2.5 text-xs font-medium text-white transition-colors hover:bg-[#2C2A27]"
                                 >
                                   Complete
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => handleUpdateReservationStatus(r.id, 'CANCELLED')}
-                                  className="px-2 py-1 bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 rounded-lg text-xs font-semibold"
-                                  title="Cancel"
+                                  className="h-7 rounded-md border border-[#E5E1D8] bg-white px-2.5 text-xs font-medium text-[#524F49] transition-colors hover:bg-[#FEF2F2] hover:text-[#991B1B]"
                                 >
                                   Cancel
                                 </button>
@@ -667,22 +668,28 @@ export default function OwnerReservationsPage() {
                             ) : r.status !== 'COMPLETED' && r.status !== 'CANCELLED' ? (
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
-                                  onClick={() => handleUpdateReservationStatus(r.id, 'SEATED', r.tableId || undefined)}
-                                  className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs"
-                                  title="Mark Seated"
+                                  type="button"
+                                  onClick={() =>
+                                    handleUpdateReservationStatus(
+                                      r.id,
+                                      'SEATED',
+                                      r.tableId || undefined
+                                    )
+                                  }
+                                  className="h-7 rounded-md bg-[#C84B1F] px-2.5 text-xs font-medium text-white transition-colors hover:bg-[#B03F17]"
                                 >
                                   Seat
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => handleUpdateReservationStatus(r.id, 'CANCELLED')}
-                                  className="px-2.5 py-1 bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 rounded-lg text-xs font-semibold"
-                                  title="Cancel"
+                                  className="h-7 rounded-md border border-[#E5E1D8] bg-white px-2.5 text-xs font-medium text-[#524F49] transition-colors hover:bg-[#FEF2F2] hover:text-[#991B1B]"
                                 >
                                   Cancel
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-xs text-slate-400 font-medium">Done</span>
+                              <span className="text-xs text-[#7A756D]">Done</span>
                             )}
                           </td>
                         </tr>
@@ -694,37 +701,32 @@ export default function OwnerReservationsPage() {
             </div>
           </div>
 
-          {/* Right: New Reservation Form (4 Cols) */}
-          <div className="xl:col-span-4 min-w-0">
-            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-5">
-              <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
-                <span className="p-2 rounded-xl bg-orange-100 text-orange-600">
-                  <Plus className="w-5 h-5" />
-                </span>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-lg">New Reservation</h3>
-                  <p className="text-xs text-slate-500">Record direct guest booking</p>
-                </div>
+          {/* Right: New Reservation Form */}
+          <div className="min-w-0 xl:col-span-4">
+            <div className="space-y-4 rounded-xl border border-[#E5E1D8] bg-white p-5">
+              <div className="border-b border-[#E5E1D8] pb-3">
+                <h2 className="text-base font-medium text-[#161513]">New reservation</h2>
+                <p className="mt-0.5 text-xs text-[#7A756D]">Record direct guest booking</p>
               </div>
 
               <form onSubmit={handleCreateReservation} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Guest Name <span className="text-rose-500">*</span>
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Guest name *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Aman Gupta"
+                    placeholder="Aman Gupta"
                     value={resGuestName}
                     onChange={(e) => setResGuestName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Phone Number <span className="text-rose-500">*</span>
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Phone number *
                   </label>
                   <input
                     type="tel"
@@ -732,91 +734,91 @@ export default function OwnerReservationsPage() {
                     placeholder="+91 98765 43210"
                     value={resGuestPhone}
                     onChange={(e) => setResGuestPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Party Size <span className="text-rose-500">*</span>
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Party size *
                   </label>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setResPartySize((p) => Math.max(1, p - 1))}
-                      className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-slate-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] text-sm font-medium text-[#161513] transition-colors hover:bg-[#EFECE6]"
                     >
-                      -
+                      −
                     </button>
-                    <span className="text-base font-extrabold text-slate-900 w-8 text-center">
+                    <span className="w-8 text-center text-sm font-medium tabular-nums text-[#161513]">
                       {resPartySize}
                     </span>
                     <button
                       type="button"
                       onClick={() => setResPartySize((p) => Math.min(40, p + 1))}
-                      className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-slate-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] text-sm font-medium text-[#161513] transition-colors hover:bg-[#EFECE6]"
                     >
                       +
                     </button>
-                    <span className="text-xs text-slate-500 ml-auto">Guests</span>
+                    <span className="ml-auto text-xs text-[#7A756D]">Guests</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Date <span className="text-rose-500">*</span>
+                    <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                      Date *
                     </label>
                     <input
                       type="date"
                       required
                       value={resDate}
                       onChange={(e) => setResDate(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-xs font-medium tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Time Slot <span className="text-rose-500">*</span>
+                    <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                      Time slot *
                     </label>
                     <input
                       type="time"
                       required
                       value={resStartTime}
                       onChange={(e) => setResStartTime(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-xs font-medium tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Assign Table (Optional)
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Assign table
                   </label>
                   <select
                     value={resTableId}
                     onChange={(e) => setResTableId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   >
-                    <option value="">Auto / Assign on Arrival</option>
+                    <option value="">Assign on arrival</option>
                     {tablesList.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.tableCode} — {t.label} ({t.capacity} seats, {t.section})
+                        {t.tableCode} — {t.label} ({t.capacity} seats · {t.section})
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Occasion (Optional)
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Occasion
                   </label>
                   <select
                     value={resOccasion}
                     onChange={(e) => setResOccasion(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   >
-                    <option value="">None / Regular Dining</option>
+                    <option value="">Regular dining</option>
                     <option value="Birthday">Birthday</option>
                     <option value="Anniversary">Anniversary</option>
                     <option value="Business Meeting">Business Meeting</option>
@@ -826,24 +828,24 @@ export default function OwnerReservationsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Special Requests / Notes
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Special requests
                   </label>
                   <textarea
                     rows={2}
-                    placeholder="e.g. Window seat requested, high chair needed"
+                    placeholder="Window seat or high chair"
                     value={resNotes}
                     onChange={(e) => setResNotes(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] p-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmittingRes}
-                  className="w-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-sm transition-colors text-sm disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex h-9 w-full items-center justify-center rounded-lg bg-[#C84B1F] text-sm font-medium text-white transition-colors hover:bg-[#B03F17] disabled:opacity-50"
                 >
-                  {isSubmittingRes ? 'Creating...' : 'Create Reservation'}
+                  {isSubmittingRes ? 'Creating...' : 'Create reservation'}
                 </button>
               </form>
             </div>
@@ -851,44 +853,45 @@ export default function OwnerReservationsPage() {
         </div>
       )}
 
-      {/* Calendar & Timeline View */}
+      {/* Tab 2: Calendar & Timeline View */}
       {activeTab === 'calendar' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div className="space-y-5 rounded-xl border border-[#E5E1D8] bg-white p-5">
+          <div className="flex flex-col justify-between gap-4 border-b border-[#E5E1D8] pb-4 sm:flex-row sm:items-center">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">
-                Booking Timeline & Availability Grid — {selectedDate}
-              </h3>
-              <p className="text-xs text-slate-500">Horizontal schedule of tables and bookings</p>
+              <h2 className="text-base font-medium text-[#161513]">
+                Booking timeline — <span className="tabular-nums">{selectedDate}</span>
+              </h2>
+              <p className="mt-0.5 text-xs text-[#7A756D]">
+                Table schedule across service hours
+              </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-4">
               <input
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"
+                aria-label="Timeline date"
+                className="h-9 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-xs font-medium tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
               />
-              <div className="flex items-center gap-3 text-xs font-semibold">
-                <span className="flex items-center gap-1.5 text-emerald-700">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Confirmed
+              <div className="flex items-center gap-4 text-xs text-[#524F49]">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#16A34A]" /> Confirmed
                 </span>
-                <span className="flex items-center gap-1.5 text-blue-700">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Seated
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#C84B1F]" /> Seated
                 </span>
-                <span className="flex items-center gap-1.5 text-amber-700">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Pending
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#D97706]" /> Pending
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Timeline Grid */}
           <div className="overflow-x-auto">
-            <div className="min-w-[700px] space-y-2">
-              {/* Header hours */}
-              <div className="grid grid-cols-12 text-xs font-bold text-slate-500 border-b pb-2">
-                <div className="col-span-2">Table</div>
+            <div className="min-w-[700px] space-y-1">
+              <div className="grid grid-cols-12 border-b border-[#E5E1D8] pb-2 font-mono-code text-xs tabular-nums text-[#7A756D]">
+                <div className="col-span-2 font-sans font-medium text-[#524F49]">Table</div>
                 <div>12:00</div>
                 <div>13:00</div>
                 <div>14:00</div>
@@ -901,7 +904,6 @@ export default function OwnerReservationsPage() {
                 <div>21:00</div>
               </div>
 
-              {/* Rows for each table */}
               {tablesList.map((t) => {
                 const tableReservations =
                   reservationsData?.reservations.filter((r) => r.tableId === t.id) || [];
@@ -909,29 +911,37 @@ export default function OwnerReservationsPage() {
                 return (
                   <div
                     key={t.id}
-                    className="grid grid-cols-12 items-center py-2.5 border-b border-slate-100 hover:bg-slate-50/50"
+                    className="grid grid-cols-12 items-center border-b border-[#E5E1D8] py-2.5 last:border-b-0"
                   >
-                    <div className="col-span-2 font-bold text-slate-800 text-xs flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                    <div className="col-span-2 flex items-center gap-2 text-xs">
+                      <span className="rounded-md border border-[#E5E1D8] bg-[#F7F6F2] px-2 py-0.5 font-mono-code font-medium tabular-nums text-[#161513]">
                         {t.tableCode}
                       </span>
-                      <span className="text-slate-400 font-normal">({t.capacity}p)</span>
+                      <span className="tabular-nums text-[#7A756D]">{t.capacity}p</span>
                     </div>
 
-                    <div className="col-span-10 relative h-9 bg-slate-50/80 rounded-lg border border-slate-100 overflow-hidden flex items-center px-1">
+                    <div className="col-span-10 flex h-9 items-center gap-2 overflow-hidden rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-2">
                       {tableReservations.map((res) => (
                         <div
                           key={res.id}
-                          className="h-7 px-2.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 shadow-xs mr-2 truncate"
+                          className="flex h-7 items-center gap-1.5 truncate rounded-md border border-[#E5E1D8] bg-white px-2.5 text-xs font-medium text-[#161513]"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
-                          <span className="truncate">
+                          <span
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                              res.status === 'SEATED'
+                                ? 'bg-[#C84B1F]'
+                                : res.status === 'PENDING'
+                                ? 'bg-[#D97706]'
+                                : 'bg-[#16A34A]'
+                            }`}
+                          />
+                          <span className="truncate tabular-nums">
                             {res.guestName} ({res.partySize}p) · {res.startTime.slice(0, 5)}
                           </span>
                         </div>
                       ))}
                       {tableReservations.length === 0 && (
-                        <span className="text-[11px] text-slate-400 ml-2">Available all day</span>
+                        <span className="text-xs text-[#7A756D]">Available all day</span>
                       )}
                     </div>
                   </div>
@@ -942,62 +952,57 @@ export default function OwnerReservationsPage() {
         </div>
       )}
 
-      {/* Waitlist View */}
+      {/* Tab 3: Waitlist View */}
       {activeTab === 'waitlist' && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 min-w-0">
-          {/* Left: Queue List & Floor Plan Availability (8 Cols) */}
-          <div className="xl:col-span-8 space-y-6 min-w-0">
-            {/* Live Queue Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="p-2 rounded-xl bg-violet-100 text-violet-700">
-                    <Users className="w-5 h-5" />
-                  </span>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-lg">Current Waitlist Queue</h3>
-                    <p className="text-xs text-slate-500">Live walk-ins and waiting guests</p>
-                  </div>
+        <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-12">
+          {/* Left: Queue List & Floor Plan Snapshot */}
+          <div className="min-w-0 space-y-6 xl:col-span-8">
+            <div className="space-y-4 rounded-xl border border-[#E5E1D8] bg-white p-5">
+              <div className="flex items-center justify-between border-b border-[#E5E1D8] pb-3">
+                <div>
+                  <h2 className="text-base font-medium text-[#161513]">Waitlist queue</h2>
+                  <p className="mt-0.5 text-xs text-[#7A756D]">Walk-ins and waiting guests</p>
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleSeatNextGuest}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-sm transition-colors flex items-center gap-1.5"
+                  className="flex h-9 items-center gap-1.5 rounded-lg bg-[#C84B1F] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#B03F17]"
                 >
-                  <UserCheck className="w-4 h-4" />
-                  Seat Next Guest
+                  <UserCheck className="h-4 w-4" strokeWidth={1.5} />
+                  Seat next guest
                 </button>
               </div>
 
               {!waitlistData?.waitlist || waitlistData.waitlist.length === 0 ? (
-                <div className="p-10 text-center text-slate-400">
-                  <Users className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm font-semibold">The waitlist queue is currently clear.</p>
+                <div className="p-10 text-center text-[#7A756D]">
+                  <Users className="mx-auto mb-2 h-5 w-5" strokeWidth={1.5} />
+                  <p className="text-sm text-[#524F49]">Waitlist queue is clear</p>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {waitlistData.waitlist.map((w) => (
                     <div
                       key={w.id}
-                      className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:shadow-xs transition-all flex flex-col md:flex-row md:items-center justify-between gap-3"
+                      className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E1D8] bg-[#F7F6F2] p-4 transition-colors hover:bg-white sm:flex-row sm:items-center"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-700 font-extrabold flex items-center justify-center text-sm">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E1D8] bg-white font-mono-code text-xs font-medium tabular-nums text-[#161513]">
                           #{w.queueNumber}
                         </div>
                         <div>
-                          <div className="font-bold text-slate-900 flex items-center gap-2">
-                            {w.guestName}
-                            <span className="text-xs font-semibold text-slate-500">
+                          <div className="flex items-center gap-2 text-sm font-medium text-[#161513]">
+                            <span>{w.guestName}</span>
+                            <span className="text-xs font-normal tabular-nums text-[#524F49]">
                               · {w.partySize} guests
                             </span>
                           </div>
-                          <div className="text-xs text-slate-400 flex items-center gap-3 mt-0.5">
-                            <span>{w.guestPhone}</span>
-                            <span>Pref: {w.sectionPreference}</span>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-[#7A756D]">
+                            <span className="font-mono-code tabular-nums">{w.guestPhone}</span>
+                            <span>Area: {w.sectionPreference}</span>
                             {w.assignedTableCode && (
-                              <span className="font-bold text-emerald-600">
-                                Assigned: {w.assignedTableCode}
+                              <span className="font-mono-code font-medium text-[#166534]">
+                                Table {w.assignedTableCode}
                               </span>
                             )}
                           </div>
@@ -1005,14 +1010,15 @@ export default function OwnerReservationsPage() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
-                          ~ {w.estimatedWaitMinutes} min
+                        <span className="rounded-md border border-[#E5E1D8] bg-white px-2.5 py-1 font-mono-code text-xs tabular-nums text-[#524F49]">
+                          ~{w.estimatedWaitMinutes} min
                         </span>
 
                         {w.status === 'WAITING' && (
                           <button
+                            type="button"
                             onClick={() => handleUpdateWaitlistStatus(w.id, 'NOTIFIED')}
-                            className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold"
+                            className="h-8 rounded-lg border border-[#E5E1D8] bg-white px-3 text-xs font-medium text-[#161513] transition-colors hover:bg-[#EFECE6]"
                           >
                             Notify
                           </button>
@@ -1020,22 +1026,25 @@ export default function OwnerReservationsPage() {
 
                         {w.status !== 'SEATED' && (
                           <button
+                            type="button"
                             onClick={() => {
                               setActionWaitlistId(w.id);
                               setAssignTableModalOpen(true);
                             }}
-                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold"
+                            className="h-8 rounded-lg bg-[#C84B1F] px-3 text-xs font-medium text-white transition-colors hover:bg-[#B03F17]"
                           >
                             Seat
                           </button>
                         )}
 
                         <button
+                          type="button"
                           onClick={() => handleUpdateWaitlistStatus(w.id, 'CANCELLED')}
-                          className="px-2.5 py-1.5 text-slate-400 hover:text-rose-600 rounded-lg text-xs"
+                          aria-label="Remove from waitlist"
                           title="Remove from waitlist"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7A756D] transition-colors hover:bg-[#FEF2F2] hover:text-[#991B1B]"
                         >
-                          <XCircle className="w-4 h-4" />
+                          <XCircle className="h-4 w-4" strokeWidth={1.5} />
                         </button>
                       </div>
                     </div>
@@ -1044,71 +1053,82 @@ export default function OwnerReservationsPage() {
               )}
             </div>
 
-            {/* Floor Availability Grid */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h3 className="font-bold text-slate-900 text-base">
-                  Floor Plan — Availability Snapshot
-                </h3>
-                <span className="text-xs text-slate-500">Instant seat matching</span>
+            {/* Floor Availability Snapshot */}
+            <div className="space-y-4 rounded-xl border border-[#E5E1D8] bg-white p-5">
+              <div className="flex items-center justify-between border-b border-[#E5E1D8] pb-3">
+                <h2 className="text-base font-medium text-[#161513]">Floor availability</h2>
+                <span className="text-xs text-[#7A756D]">Instant seat matching</span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                {tablesList.map((t) => (
-                  <div
-                    key={t.id}
-                    className={`p-3.5 rounded-xl border text-center transition-all ${
-                      t.status === 'AVAILABLE'
-                        ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900'
-                        : t.status === 'OCCUPIED'
-                        ? 'bg-rose-50/70 border-rose-300 text-rose-900'
-                        : 'bg-amber-50/70 border-amber-300 text-amber-900'
-                    }`}
-                  >
-                    <div className="font-black text-sm">{t.tableCode}</div>
-                    <div className="text-xs opacity-80 mt-0.5">
-                      {t.capacity} seats · {t.section}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                {tablesList.map((t) => {
+                  const isAvailable = t.status === 'AVAILABLE';
+                  const isOccupied = t.status === 'OCCUPIED';
+                  return (
+                    <div
+                      key={t.id}
+                      className={`rounded-lg border p-3 transition-colors ${
+                        isAvailable
+                          ? 'border-[#BBF7D0] bg-[#F0FDF4]'
+                          : isOccupied
+                          ? 'border-[#E5E1D8] bg-[#EFECE6]'
+                          : 'border-[#FDE68A] bg-[#FFFBEB]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono-code text-sm font-medium tabular-nums text-[#161513]">
+                          {t.tableCode}
+                        </span>
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            isAvailable
+                              ? 'bg-[#16A34A]'
+                              : isOccupied
+                              ? 'bg-[#7A756D]'
+                              : 'bg-[#D97706]'
+                          }`}
+                        />
+                      </div>
+                      <div className="mt-1 text-xs text-[#524F49]">
+                        <span className="tabular-nums">{t.capacity}</span> seats ·{' '}
+                        {t.section || 'Main'}
+                      </div>
+                      <div className="mt-2 text-[11px] font-medium text-[#7A756D]">
+                        {t.status.charAt(0) + t.status.slice(1).toLowerCase()}
+                      </div>
                     </div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider mt-1.5">
-                      {t.status}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
 
-          {/* Right: Add Walk-in Guest Form (4 Cols) */}
-          <div className="xl:col-span-4 min-w-0">
-            <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-5">
-              <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
-                <span className="p-2 rounded-xl bg-orange-100 text-orange-600">
-                  <Users className="w-5 h-5" />
-                </span>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-lg">Add Walk-in / Waitlist</h3>
-                  <p className="text-xs text-slate-500">Enqueue walk-in dining guests</p>
-                </div>
+          {/* Right: Add Walk-in Guest Form */}
+          <div className="min-w-0 xl:col-span-4">
+            <div className="space-y-4 rounded-xl border border-[#E5E1D8] bg-white p-5">
+              <div className="border-b border-[#E5E1D8] pb-3">
+                <h2 className="text-base font-medium text-[#161513]">Add walk-in guest</h2>
+                <p className="mt-0.5 text-xs text-[#7A756D]">Enqueue walk-in dining party</p>
               </div>
 
               <form onSubmit={handleAddWaitlist} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Guest Name <span className="text-rose-500">*</span>
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Guest name *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Rahul Sharma"
+                    placeholder="Rahul Sharma"
                     value={wlGuestName}
                     onChange={(e) => setWlGuestName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Phone Number <span className="text-rose-500">*</span>
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Phone number *
                   </label>
                   <input
                     type="tel"
@@ -1116,46 +1136,46 @@ export default function OwnerReservationsPage() {
                     placeholder="+91 98765 43210"
                     value={wlGuestPhone}
                     onChange={(e) => setWlGuestPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Party Size <span className="text-rose-500">*</span>
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Party size *
                   </label>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setWlPartySize((p) => Math.max(1, p - 1))}
-                      className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-slate-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] text-sm font-medium text-[#161513] transition-colors hover:bg-[#EFECE6]"
                     >
-                      -
+                      −
                     </button>
-                    <span className="text-base font-extrabold text-slate-900 w-8 text-center">
+                    <span className="w-8 text-center text-sm font-medium tabular-nums text-[#161513]">
                       {wlPartySize}
                     </span>
                     <button
                       type="button"
                       onClick={() => setWlPartySize((p) => Math.min(40, p + 1))}
-                      className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-slate-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] text-sm font-medium text-[#161513] transition-colors hover:bg-[#EFECE6]"
                     >
                       +
                     </button>
-                    <span className="text-xs text-slate-500 ml-auto">Guests</span>
+                    <span className="ml-auto text-xs text-[#7A756D]">Guests</span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Area Preference
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Area preference
                   </label>
                   <select
                     value={wlSectionPref}
                     onChange={(e) => setWlSectionPref(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   >
-                    <option value="ANY">Any Available Section</option>
+                    <option value="ANY">Any available section</option>
                     {sections.map((s) => (
                       <option key={s} value={s}>
                         {s}
@@ -1165,8 +1185,8 @@ export default function OwnerReservationsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Est. Wait Time (Minutes)
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Estimated wait (minutes)
                   </label>
                   <input
                     type="number"
@@ -1174,27 +1194,29 @@ export default function OwnerReservationsPage() {
                     max="180"
                     value={wlWaitMinutes}
                     onChange={(e) => setWlWaitMinutes(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Notes</label>
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Notes
+                  </label>
                   <textarea
                     rows={2}
-                    placeholder="e.g. Willing to share high table"
+                    placeholder="High table or patio preference"
                     value={wlNotes}
                     onChange={(e) => setWlNotes(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] p-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmittingWl}
-                  className="w-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-sm transition-colors text-sm disabled:opacity-50"
+                  className="flex h-9 w-full items-center justify-center rounded-lg bg-[#C84B1F] text-sm font-medium text-white transition-colors hover:bg-[#B03F17] disabled:opacity-50"
                 >
-                  {isSubmittingWl ? 'Adding...' : 'Add to Waitlist'}
+                  {isSubmittingWl ? 'Adding...' : 'Add to waitlist'}
                 </button>
               </form>
             </div>
@@ -1204,27 +1226,27 @@ export default function OwnerReservationsPage() {
 
       {/* Assign Table Modal */}
       {assignTableModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">Seat Guest at Table</h3>
-            <p className="text-xs text-slate-500">
-              Select an available table to seat this guest and update restaurant occupancy.
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/45 p-4">
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-[#E5E1D8] bg-white p-6">
+            <h3 className="text-base font-medium text-[#161513]">Seat guest at table</h3>
+            <p className="text-xs text-[#524F49]">
+              Select an available table to seat this guest
             </p>
 
             <select
               value={selectedTableForAssignment}
               onChange={(e) => setSelectedTableForAssignment(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"
+              className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
             >
-              <option value="">Select a table...</option>
+              <option value="">Select table</option>
               {tablesList.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.tableCode} ({t.capacity} seats, {t.section}) — {t.status}
+                  {t.tableCode} ({t.capacity} seats · {t.section}) — {t.status}
                 </option>
               ))}
             </select>
 
-            <div className="flex items-center justify-end gap-3 pt-3">
+            <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => {
@@ -1232,7 +1254,7 @@ export default function OwnerReservationsPage() {
                   setActionWaitlistId(null);
                   setSelectedTableForAssignment('');
                 }}
-                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl text-xs font-semibold"
+                className="h-9 rounded-lg border border-[#E5E1D8] bg-white px-4 text-xs font-medium text-[#524F49] transition-colors hover:bg-[#EFECE6]"
               >
                 Cancel
               </button>
@@ -1250,9 +1272,9 @@ export default function OwnerReservationsPage() {
                   setActionWaitlistId(null);
                   setSelectedTableForAssignment('');
                 }}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold"
+                className="h-9 rounded-lg bg-[#C84B1F] px-4 text-xs font-medium text-white transition-colors hover:bg-[#B03F17]"
               >
-                Confirm Seating
+                Confirm seating
               </button>
             </div>
           </div>

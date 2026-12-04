@@ -41,6 +41,12 @@ const ALL_STATIONS: StationLink[] = [
     icon: User,
     roles: ['WAITER', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
   },
+  {
+    href: '/reservations',
+    label: 'Reservations',
+    icon: Calendar,
+    roles: ['RECEPTIONIST', 'WAITER', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
+  },
 ];
 
 export default function StaffLayout({
@@ -108,7 +114,7 @@ export default function StaffLayout({
         // Enforce RBAC station routing:
         // If user is a CHEF, they cannot access /staff/reception or /staff/waiter
         if (role === 'CHEF') {
-          if (pathname.includes('/reception') || pathname.includes('/waiter') || pathname.includes('/billing')) {
+          if (pathname.includes('/reception') || pathname.includes('/waiter') || pathname.includes('/billing') || pathname.includes('/reservations')) {
             router.replace('/kitchen');
             return;
           }

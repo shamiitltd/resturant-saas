@@ -12,15 +12,10 @@ import {
   XCircle,
   Armchair,
   Phone,
-  Mail,
   UserCheck,
   RotateCw,
   Check,
   X,
-  MessageSquare,
-  Edit2,
-  Layers,
-  MapPin,
 } from 'lucide-react';
 import { fetchWithAuth } from '@/lib/api';
 import type {
@@ -31,6 +26,56 @@ import type {
   CreateReservationRequestDto,
 } from '@restaurant-saas/contracts';
 
+const RESERVATION_STATUS_META: Record<
+  string,
+  { label: string; dotClass: string; textClass: string }
+> = {
+  CONFIRMED: {
+    label: 'Confirmed',
+    dotClass: 'bg-[#16A34A]',
+    textClass: 'text-[#166534]',
+  },
+  SEATED: {
+    label: 'Seated',
+    dotClass: 'bg-[#C84B1F]',
+    textClass: 'text-[#9A3412]',
+  },
+  COMPLETED: {
+    label: 'Completed',
+    dotClass: 'bg-[#7A756D]',
+    textClass: 'text-[#524F49]',
+  },
+  PENDING: {
+    label: 'Pending',
+    dotClass: 'bg-[#D97706]',
+    textClass: 'text-[#92400E]',
+  },
+  CANCELLED: {
+    label: 'Cancelled',
+    dotClass: 'bg-[#DC2626]',
+    textClass: 'text-[#991B1B]',
+  },
+  NO_SHOW: {
+    label: 'No show',
+    dotClass: 'bg-[#DC2626]',
+    textClass: 'text-[#991B1B]',
+  },
+};
+
+function StatusDotLabel({ status }: { status: string }) {
+  const meta = RESERVATION_STATUS_META[status] ?? {
+    label: status.charAt(0) + status.slice(1).toLowerCase(),
+    dotClass: 'bg-[#7A756D]',
+    textClass: 'text-[#524F49]',
+  };
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${meta.textClass}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+      {meta.label}
+    </span>
+  );
+}
+
 export default function StaffReservationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +83,7 @@ export default function StaffReservationsPage() {
 
   // Filters
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [filterPill, setFilterPill] = useState<'ALL' | 'UPCOMING' | 'TODAY' | 'PAST'>('TODAY');
+  const [filterPill, setFilterPill] = useState<'ALL' | 'UPCOMING' | 'TODAY'>('TODAY');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFloor, setSelectedFloor] = useState('ALL');
 
@@ -46,6 +91,7 @@ export default function StaffReservationsPage() {
   const [reservationsData, setReservationsData] = useState<ReservationsOverviewDto | null>(null);
   const [tablesList, setTablesList] = useState<OwnerTableDto[]>([]);
   const [selectedReservationId, setSelectedReservationId] = useState<string | null>(null);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
 
   // Modal states
   const [newReservationModalOpen, setNewReservationModalOpen] = useState(false);
@@ -56,7 +102,7 @@ export default function StaffReservationsPage() {
   const [guestName, setGuestName] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
   const [partySize, setPartySize] = useState(2);
-  const [resDate, setResDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [resDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [resTime, setResTime] = useState('19:30');
   const [selectedTableId, setSelectedTableId] = useState('');
   const [specialRequests, setSpecialRequests] = useState('');
@@ -77,8 +123,7 @@ export default function StaffReservationsPage() {
         }
       }
 
-      // Fetch tables for location
-      const tablesRes = await fetchWithAuth<OwnerTablesOverviewDto>(`/v1/owner/tables`);
+      const tablesRes = await fetchWithAuth<OwnerTablesOverviewDto>('/v1/owner/tables');
       if (tablesRes?.tables) {
         setTablesList(tablesRes.tables);
       }
@@ -93,22 +138,24 @@ export default function StaffReservationsPage() {
     loadData();
   }, [selectedDate]);
 
+  useEffect(() => {
+    setConfirmCancelId(null);
+  }, [selectedReservationId]);
+
   const showToast = (msg: string) => {
     setSuccessMessage(msg);
     setTimeout(() => setSuccessMessage(null), 4000);
   };
 
-  // Selected reservation object
   const selectedReservation = useMemo(() => {
     if (!reservationsData?.reservations || !selectedReservationId) return null;
     return reservationsData.reservations.find((r) => r.id === selectedReservationId) || null;
   }, [reservationsData, selectedReservationId]);
 
-  // Filtered reservations
   const filteredList = useMemo(() => {
     if (!reservationsData?.reservations) return [];
+    const q = searchQuery.toLowerCase();
     return reservationsData.reservations.filter((r) => {
-      const q = searchQuery.toLowerCase();
       const match =
         r.guestName.toLowerCase().includes(q) ||
         r.guestPhone.includes(q) ||
@@ -116,7 +163,6 @@ export default function StaffReservationsPage() {
         (r.tableCode && r.tableCode.toLowerCase().includes(q));
 
       if (!match) return false;
-
       if (filterPill === 'UPCOMING') {
         return r.status === 'CONFIRMED' || r.status === 'PENDING';
       }
@@ -124,13 +170,11 @@ export default function StaffReservationsPage() {
     });
   }, [reservationsData, searchQuery, filterPill]);
 
-  // Total guest count
   const totalGuests = useMemo(() => {
     if (!reservationsData?.reservations) return 0;
     return reservationsData.reservations.reduce((sum, r) => sum + r.partySize, 0);
   }, [reservationsData]);
 
-  // Unique sections
   const sections = useMemo(() => {
     const s = new Set<string>();
     tablesList.forEach((t) => {
@@ -139,13 +183,11 @@ export default function StaffReservationsPage() {
     return Array.from(s);
   }, [tablesList]);
 
-  // Tables filtered by section
   const floorTables = useMemo(() => {
     if (selectedFloor === 'ALL') return tablesList;
     return tablesList.filter((t) => t.section === selectedFloor);
   }, [tablesList, selectedFloor]);
 
-  // Handle Create Reservation
   const handleCreateReservation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestName.trim() || !guestPhone.trim()) {
@@ -172,7 +214,7 @@ export default function StaffReservationsPage() {
       });
 
       if (res) {
-        showToast(`Reservation created: ${res.reservationCode}`);
+        showToast(`Reservation ${res.reservationCode} created`);
         setNewReservationModalOpen(false);
         setGuestName('');
         setGuestPhone('');
@@ -188,7 +230,6 @@ export default function StaffReservationsPage() {
     }
   };
 
-  // Mark as arrived / Seated
   const handleMarkAsArrived = async () => {
     if (!selectedReservation) return;
     try {
@@ -204,15 +245,14 @@ export default function StaffReservationsPage() {
         }
       );
       if (res) {
-        showToast(`Guest ${selectedReservation.guestName} marked as Seated!`);
+        showToast(`${selectedReservation.guestName} marked as seated`);
         loadData();
       }
     } catch (err: any) {
-      setError(err?.message || 'Failed to mark as arrived');
+      setError(err?.message || 'Failed to mark as seated');
     }
   };
 
-  // Mark as completed / Free table
   const handleMarkAsCompleted = async () => {
     if (!selectedReservation) return;
     try {
@@ -221,13 +261,11 @@ export default function StaffReservationsPage() {
         `/v1/staff/reservations/${selectedReservation.id}`,
         {
           method: 'PATCH',
-          body: JSON.stringify({
-            status: 'COMPLETED',
-          }),
+          body: JSON.stringify({ status: 'COMPLETED' }),
         }
       );
       if (res) {
-        showToast(`Reservation marked as Completed and table freed!`);
+        showToast('Reservation completed and table cleared');
         loadData();
       }
     } catch (err: any) {
@@ -235,10 +273,8 @@ export default function StaffReservationsPage() {
     }
   };
 
-  // Cancel reservation
   const handleCancelBooking = async () => {
     if (!selectedReservation) return;
-    if (!confirm(`Cancel booking for ${selectedReservation.guestName}?`)) return;
     try {
       setError(null);
       const res = await fetchWithAuth<TableReservationDto>(
@@ -252,7 +288,8 @@ export default function StaffReservationsPage() {
         }
       );
       if (res) {
-        showToast(`Reservation cancelled`);
+        setConfirmCancelId(null);
+        showToast('Reservation cancelled');
         loadData();
       }
     } catch (err: any) {
@@ -260,7 +297,6 @@ export default function StaffReservationsPage() {
     }
   };
 
-  // Change table
   const handleChangeTable = async () => {
     if (!selectedReservation || !assignTableId) return;
     try {
@@ -273,7 +309,7 @@ export default function StaffReservationsPage() {
         }
       );
       if (res) {
-        showToast(`Table changed to ${res.tableCode || 'new table'}`);
+        showToast(`Table updated to ${res.tableCode || 'selected table'}`);
         setChangeTableModalOpen(false);
         setAssignTableId('');
         loadData();
@@ -284,237 +320,219 @@ export default function StaffReservationsPage() {
   };
 
   return (
-    <div className="min-w-0 max-w-7xl mx-auto p-4 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
-        <div className="flex items-center gap-3">
-          <span className="p-2.5 rounded-xl bg-orange-500/10 text-orange-600">
-            <CalendarIcon className="w-7 h-7" />
-          </span>
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              Reservations & Table Booking
-            </h1>
-            <p className="text-xs md:text-sm text-slate-500">
-              Manage table bookings, guest requests and reservation flow.
-            </p>
-          </div>
+    <div className="min-w-0 space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col gap-4 border-b border-[#E5E1D8] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-medium text-[#161513]">Reservations</h1>
+          <p className="mt-1 text-sm text-[#524F49]">
+            Floor bookings, table assignments, and guest arrivals
+          </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => loadData()}
-            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
+            aria-label="Refresh reservations"
             title="Refresh"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E1D8] bg-white text-[#524F49] transition-colors hover:bg-[#EFECE6] hover:text-[#161513]"
           >
-            <RotateCw className="w-5 h-5" />
+            <RotateCw className="h-4 w-4" strokeWidth={1.5} />
           </button>
           <button
+            type="button"
             onClick={() => setNewReservationModalOpen(true)}
-            className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-xs transition-colors flex items-center gap-2 text-sm"
+            className="flex h-9 items-center gap-2 rounded-lg bg-[#C84B1F] px-4 text-sm font-medium text-white transition-colors hover:bg-[#B03F17]"
           >
-            <Plus className="w-4 h-4" />
-            New Reservation
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
+            New reservation
           </button>
         </div>
       </div>
 
-      {/* Toast Feedback */}
+      {/* Status Feedback */}
       {successMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2.5 text-xs font-semibold">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-sm text-[#166534]">
+          <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>{successMessage}</span>
         </div>
       )}
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2.5 text-xs font-semibold">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+          <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Top Stat Badges */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-xs font-medium text-slate-500">Total Bookings</span>
-            <div className="text-2xl font-black text-slate-900">
-              {reservationsData?.summary.totalReservations ?? 0}
-            </div>
+      {/* Stat Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+          <div className="text-xs text-[#7A756D]">Total bookings</div>
+          <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+            {reservationsData?.summary.totalReservations ?? 0}
           </div>
-          <CalendarIcon className="w-6 h-6 text-emerald-500" />
         </div>
 
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-xs font-medium text-slate-500">Total Guests</span>
-            <div className="text-2xl font-black text-slate-900">{totalGuests}</div>
+        <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+          <div className="text-xs text-[#7A756D]">Total guests</div>
+          <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+            {totalGuests}
           </div>
-          <Users className="w-6 h-6 text-orange-500" />
         </div>
 
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-xs font-medium text-slate-500">Confirmed</span>
-            <div className="text-2xl font-black text-emerald-600">
-              {reservationsData?.summary.confirmed ?? 0}
-            </div>
+        <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+          <div className="text-xs text-[#7A756D]">Confirmed</div>
+          <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+            {reservationsData?.summary.confirmed ?? 0}
           </div>
-          <CheckCircle2 className="w-6 h-6 text-emerald-500" />
         </div>
 
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-xs font-medium text-slate-500">Waiting / Pending</span>
-            <div className="text-2xl font-black text-amber-600">
-              {reservationsData?.summary.pending ?? 0}
-            </div>
+        <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+          <div className="text-xs text-[#7A756D]">Pending</div>
+          <div className="mt-1 text-2xl font-medium tabular-nums text-[#161513]">
+            {reservationsData?.summary.pending ?? 0}
           </div>
-          <Clock className="w-6 h-6 text-amber-500" />
         </div>
 
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-xs font-medium text-slate-500">Cancelled</span>
-            <div className="text-2xl font-black text-rose-600">
-              {reservationsData?.summary.cancelled ?? 0}
-            </div>
+        <div className="rounded-xl border border-[#E5E1D8] bg-white p-4">
+          <div className="text-xs text-[#7A756D]">Cancelled</div>
+          <div className="mt-1 text-2xl font-medium tabular-nums text-[#7A756D]">
+            {reservationsData?.summary.cancelled ?? 0}
           </div>
-          <XCircle className="w-6 h-6 text-rose-500" />
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs font-bold">
+      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E1D8] bg-white p-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-1 rounded-lg border border-[#E5E1D8] bg-[#EFECE6] p-1 text-xs font-medium">
           <button
+            type="button"
             onClick={() => setFilterPill('TODAY')}
-            className={`px-3 py-1.5 rounded-xl transition-colors ${
+            className={`rounded-md px-3 py-1.5 transition-colors ${
               filterPill === 'TODAY'
-                ? 'bg-orange-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-white text-[#161513]'
+                : 'text-[#524F49] hover:text-[#161513]'
             }`}
           >
             Today ({reservationsData?.reservations.length ?? 0})
           </button>
           <button
+            type="button"
             onClick={() => setFilterPill('UPCOMING')}
-            className={`px-3 py-1.5 rounded-xl transition-colors ${
+            className={`rounded-md px-3 py-1.5 transition-colors ${
               filterPill === 'UPCOMING'
-                ? 'bg-orange-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-white text-[#161513]'
+                : 'text-[#524F49] hover:text-[#161513]'
             }`}
           >
             Upcoming
           </button>
           <button
+            type="button"
             onClick={() => setFilterPill('ALL')}
-            className={`px-3 py-1.5 rounded-xl transition-colors ${
+            className={`rounded-md px-3 py-1.5 transition-colors ${
               filterPill === 'ALL'
-                ? 'bg-orange-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-white text-[#161513]'
+                : 'text-[#524F49] hover:text-[#161513]'
             }`}
           >
-            All Bookings
+            All bookings
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
-          />
-        </div>
+        <input
+          type="date"
+          value={selectedDate}
+          onChange={(e) => setSelectedDate(e.target.value)}
+          aria-label="Filter by date"
+          className="h-9 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-xs font-medium tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
+        />
       </div>
 
-      {/* 3-Column Work Area */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
-        {/* Col 1: Booking List (3.5 Cols) */}
-        <div className="lg:col-span-4 space-y-3 min-w-0">
+      {/* Main 3-Column Workspace */}
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Col 1: Booking Ledger */}
+        <div className="min-w-0 space-y-3 lg:col-span-4">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <Search
+              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7A756D]"
+              strokeWidth={1.5}
+            />
             <input
               type="text"
-              placeholder="Search by name, phone or code..."
+              placeholder="Search name, phone, or code"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+              className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-white pl-9 pr-3 text-sm text-[#161513] placeholder:text-[#7A756D] focus:border-[#C84B1F] focus:outline-none"
             />
           </div>
 
-          <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
-            {filteredList.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 text-slate-400">
-                <CalendarIcon className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                <p className="text-xs font-semibold">No bookings found</p>
+          <div className="max-h-[600px] space-y-2 overflow-y-auto pr-1">
+            {loading && !reservationsData ? (
+              <div className="rounded-xl border border-[#E5E1D8] bg-white p-8 text-center text-sm text-[#7A756D]">
+                Loading reservations...
+              </div>
+            ) : filteredList.length === 0 ? (
+              <div className="rounded-xl border border-[#E5E1D8] bg-white p-8 text-center text-[#7A756D]">
+                <CalendarIcon className="mx-auto mb-2 h-5 w-5" strokeWidth={1.5} />
+                <p className="text-sm font-medium text-[#524F49]">No bookings found</p>
               </div>
             ) : (
               filteredList.map((r) => {
                 const isSelected = selectedReservationId === r.id;
                 return (
-                  <div
+                  <button
                     key={r.id}
+                    type="button"
                     onClick={() => setSelectedReservationId(r.id)}
-                    className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                    className={`w-full rounded-xl border p-4 text-left transition-colors ${
                       isSelected
-                        ? 'bg-orange-50/70 border-orange-400 shadow-sm'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
+                        ? 'border-[#C84B1F] bg-[#EFECE6]'
+                        : 'border-[#E5E1D8] bg-white hover:bg-[#F7F6F2]'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="font-bold text-slate-900 text-sm truncate">{r.guestName}</div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                          r.status === 'CONFIRMED'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : r.status === 'SEATED'
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
-                            : r.status === 'COMPLETED'
-                            ? 'bg-purple-50 text-purple-700 border-purple-200'
-                            : r.status === 'PENDING'
-                            ? 'bg-amber-50 text-amber-700 border-amber-200'
-                            : 'bg-rose-50 text-rose-700 border-rose-200'
-                        }`}
-                      >
-                        {r.status}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-medium text-[#161513]">
+                        {r.guestName}
                       </span>
+                      <StatusDotLabel status={r.status} />
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-slate-500 mt-1.5">
-                      <span className="font-medium text-slate-700">
-                        {r.startTime.slice(0, 5)} · {r.partySize} Guests
+                    <div className="mt-2 flex items-center justify-between text-xs text-[#524F49]">
+                      <span className="tabular-nums">
+                        {r.startTime.slice(0, 5)} · {r.partySize} guests
                       </span>
                       {r.tableCode ? (
-                        <span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-slate-800 text-[11px]">
+                        <span className="rounded-md border border-[#E5E1D8] bg-[#F7F6F2] px-2 py-0.5 font-mono-code text-[11px] font-medium tabular-nums text-[#161513]">
                           {r.tableCode}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400 italic">No table</span>
+                        <span className="text-[11px] text-[#7A756D]">Unassigned</span>
                       )}
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}
           </div>
         </div>
 
-        {/* Col 2: Floor Map / Table Availability (4.5 Cols) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4 min-w-0">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-              <Armchair className="w-4 h-4 text-orange-600" />
-              Floor Map Availability
-            </h3>
+        {/* Col 2: Floor Table Availability */}
+        <div className="min-w-0 space-y-4 rounded-xl border border-[#E5E1D8] bg-white p-5 lg:col-span-4">
+          <div className="flex items-center justify-between border-b border-[#E5E1D8] pb-3">
+            <h2 className="flex items-center gap-2 text-sm font-medium text-[#161513]">
+              <Armchair className="h-4 w-4 text-[#7A756D]" strokeWidth={1.5} />
+              Floor tables
+            </h2>
 
             <select
               value={selectedFloor}
               onChange={(e) => setSelectedFloor(e.target.value)}
-              className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-semibold text-slate-700"
+              aria-label="Filter floor section"
+              className="h-8 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-2.5 text-xs font-medium text-[#161513] focus:border-[#C84B1F] focus:outline-none"
             >
-              <option value="ALL">All Sections</option>
+              <option value="ALL">All sections</option>
               {sections.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -523,173 +541,187 @@ export default function StaffReservationsPage() {
             </select>
           </div>
 
-          {/* Interactive Table Grid */}
-          <div className="grid grid-cols-2 gap-2.5 max-h-[500px] overflow-y-auto">
-            {floorTables.map((t) => (
-              <div
-                key={t.id}
-                className={`p-3 rounded-xl border text-center transition-all ${
-                  t.status === 'AVAILABLE'
-                    ? 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                    : t.status === 'OCCUPIED'
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                    : 'bg-amber-50 border-amber-300 text-amber-900'
-                }`}
-              >
-                <div className="font-black text-sm">{t.tableCode}</div>
-                <div className="text-[11px] text-slate-500 font-medium">
-                  {t.capacity} Seats · {t.section}
-                </div>
+          <div className="grid max-h-[500px] grid-cols-2 gap-2.5 overflow-y-auto">
+            {floorTables.map((t) => {
+              const isOccupied = t.status === 'OCCUPIED';
+              const isReserved = t.status === 'RESERVED';
+              return (
                 <div
-                  className={`mt-1 text-[10px] font-bold uppercase ${
-                    t.status === 'AVAILABLE'
-                      ? 'text-slate-500'
-                      : t.status === 'OCCUPIED'
-                      ? 'text-emerald-700'
-                      : 'text-amber-700'
+                  key={t.id}
+                  className={`rounded-lg border p-3 transition-colors ${
+                    isOccupied
+                      ? 'border-[#BBF7D0] bg-[#F0FDF4]'
+                      : isReserved
+                      ? 'border-[#FDE68A] bg-[#FFFBEB]'
+                      : 'border-[#E5E1D8] bg-[#F7F6F2]'
                   }`}
                 >
-                  {t.status}
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-code text-sm font-medium tabular-nums text-[#161513]">
+                      {t.tableCode}
+                    </span>
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        isOccupied
+                          ? 'bg-[#16A34A]'
+                          : isReserved
+                          ? 'bg-[#D97706]'
+                          : 'bg-[#7A756D]/40'
+                      }`}
+                    />
+                  </div>
+                  <div className="mt-1 text-xs text-[#524F49]">
+                    <span className="tabular-nums">{t.capacity}</span> seats · {t.section || 'Main'}
+                  </div>
+                  <div className="mt-2 text-[11px] font-medium text-[#7A756D]">
+                    {t.status.charAt(0) + t.status.slice(1).toLowerCase()}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500 pt-2 border-t">
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Occupied
+          <div className="flex items-center justify-center gap-5 border-t border-[#E5E1D8] pt-3 text-xs text-[#524F49]">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#16A34A]" /> Occupied
             </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-200 border" /> Available
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#7A756D]/40" /> Available
             </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Reserved
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#D97706]" /> Reserved
             </span>
           </div>
         </div>
 
-        {/* Col 3: Selected Reservation Details (4 Cols) */}
-        <div className="lg:col-span-4 min-w-0">
+        {/* Col 3: Reservation Details */}
+        <div className="min-w-0 lg:col-span-4">
           {selectedReservation ? (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h3 className="font-bold text-slate-900 text-base">Reservation Details</h3>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                    selectedReservation.status === 'CONFIRMED'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : selectedReservation.status === 'SEATED'
-                      ? 'bg-blue-50 text-blue-700 border-blue-200'
-                      : selectedReservation.status === 'COMPLETED'
-                      ? 'bg-purple-50 text-purple-700 border-purple-200'
-                      : 'bg-amber-50 text-amber-700 border-amber-200'
-                  }`}
-                >
-                  {selectedReservation.status}
-                </span>
+            <div className="space-y-5 rounded-xl border border-[#E5E1D8] bg-white p-5">
+              <div className="flex items-center justify-between border-b border-[#E5E1D8] pb-3">
+                <h2 className="text-sm font-medium text-[#161513]">Reservation details</h2>
+                <StatusDotLabel status={selectedReservation.status} />
               </div>
 
-              <div className="space-y-3 text-xs">
-                <div className="flex items-center gap-2.5 text-slate-800">
-                  <span className="p-2 rounded-lg bg-slate-100 text-slate-600">
-                    <Users className="w-4 h-4" />
-                  </span>
-                  <div>
-                    <div className="font-black text-sm text-slate-900">
+              <div className="space-y-3 text-sm">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EFECE6] text-[#524F49]">
+                    <Users className="h-4 w-4" strokeWidth={1.5} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-[#161513]">
                       {selectedReservation.guestName}
                     </div>
-                    <div className="text-[11px] text-slate-400 font-mono">
+                    <div className="font-mono-code text-xs tabular-nums text-[#7A756D]">
                       {selectedReservation.reservationCode}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 text-slate-700">
-                  <span className="p-2 rounded-lg bg-slate-100 text-slate-600">
-                    <Phone className="w-4 h-4" />
+                <div className="flex items-center gap-3 text-[#524F49]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EFECE6] text-[#524F49]">
+                    <Phone className="h-4 w-4" strokeWidth={1.5} />
+                  </div>
+                  <span className="font-mono-code text-xs tabular-nums text-[#161513]">
+                    {selectedReservation.guestPhone}
                   </span>
-                  <span className="font-mono">{selectedReservation.guestPhone}</span>
                 </div>
 
-                <div className="flex items-center gap-2.5 text-slate-700">
-                  <span className="p-2 rounded-lg bg-slate-100 text-slate-600">
-                    <Clock className="w-4 h-4" />
-                  </span>
-                  <span>
-                    {selectedReservation.reservationDate} · {selectedReservation.startTime.slice(0, 5)} -{' '}
+                <div className="flex items-center gap-3 text-[#524F49]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EFECE6] text-[#524F49]">
+                    <Clock className="h-4 w-4" strokeWidth={1.5} />
+                  </div>
+                  <span className="text-xs tabular-nums text-[#161513]">
+                    {selectedReservation.reservationDate} · {selectedReservation.startTime.slice(0, 5)} –{' '}
                     {selectedReservation.endTime.slice(0, 5)}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2.5 text-slate-700">
-                  <span className="p-2 rounded-lg bg-slate-100 text-slate-600">
-                    <Armchair className="w-4 h-4" />
-                  </span>
-                  <span>
-                    Table:{' '}
-                    <strong className="text-slate-900">
+                <div className="flex items-center gap-3 text-[#524F49]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EFECE6] text-[#524F49]">
+                    <Armchair className="h-4 w-4" strokeWidth={1.5} />
+                  </div>
+                  <span className="text-xs text-[#524F49]">
+                    Table{' '}
+                    <span className="font-mono-code font-medium text-[#161513]">
                       {selectedReservation.tableCode || 'Unassigned'}
-                    </strong>{' '}
-                    ({selectedReservation.partySize} guests)
+                    </span>{' '}
+                    · <span className="tabular-nums">{selectedReservation.partySize}</span> guests
                   </span>
                 </div>
 
                 {selectedReservation.specialRequests && (
-                  <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200 text-amber-900 text-[11px] italic">
-                    "{selectedReservation.specialRequests}"
+                  <div className="rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] p-3 text-xs text-[#524F49]">
+                    {selectedReservation.specialRequests}
                   </div>
                 )}
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-2 space-y-2">
+              {/* Actions */}
+              <div className="space-y-2 border-t border-[#E5E1D8] pt-4">
                 {selectedReservation.status === 'SEATED' ? (
                   <button
+                    type="button"
                     onClick={handleMarkAsCompleted}
-                    className="w-full py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                    className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#161513] text-xs font-medium text-white transition-colors hover:bg-[#2C2A27]"
                   >
-                    <Check className="w-4 h-4" />
-                    Mark as Completed & Clear Table
+                    <Check className="h-4 w-4" strokeWidth={1.5} />
+                    Mark completed &amp; clear table
                   </button>
-                ) : selectedReservation.status === 'CONFIRMED' || selectedReservation.status === 'PENDING' ? (
+                ) : selectedReservation.status === 'CONFIRMED' ||
+                  selectedReservation.status === 'PENDING' ? (
                   <button
+                    type="button"
                     onClick={handleMarkAsArrived}
-                    className="w-full py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                    className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#C84B1F] text-xs font-medium text-white transition-colors hover:bg-[#B03F17]"
                   >
-                    <UserCheck className="w-4 h-4" />
-                    Mark as Arrived & Seated
+                    <UserCheck className="h-4 w-4" strokeWidth={1.5} />
+                    Mark arrived &amp; seated
                   </button>
                 ) : (
-                  <div className="text-center py-2 text-xs font-semibold text-slate-400">
-                    Reservation is {selectedReservation.status.toLowerCase()}
+                  <div className="py-1 text-center text-xs text-[#7A756D]">
+                    Reservation {selectedReservation.status.toLowerCase()}
                   </div>
                 )}
 
-                {selectedReservation.status !== 'COMPLETED' && selectedReservation.status !== 'CANCELLED' && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => setChangeTableModalOpen(true)}
-                      className="py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1"
-                    >
-                      <Armchair className="w-3.5 h-3.5" />
-                      Change Table
-                    </button>
+                {selectedReservation.status !== 'COMPLETED' &&
+                  selectedReservation.status !== 'CANCELLED' && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setChangeTableModalOpen(true)}
+                        className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] text-xs font-medium text-[#161513] transition-colors hover:bg-[#EFECE6]"
+                      >
+                        <Armchair className="h-4 w-4 text-[#524F49]" strokeWidth={1.5} />
+                        Change table
+                      </button>
 
-                    <button
-                      onClick={handleCancelBooking}
-                      className="py-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1"
-                    >
-                      <XCircle className="w-3.5 h-3.5" />
-                      Cancel Booking
-                    </button>
-                  </div>
-                )}
+                      {confirmCancelId === selectedReservation.id ? (
+                        <button
+                          type="button"
+                          onClick={handleCancelBooking}
+                          className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#DC2626] text-xs font-medium text-white transition-colors hover:bg-[#B91C1C]"
+                        >
+                          Confirm cancel
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCancelId(selectedReservation.id)}
+                          className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-xs font-medium text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                        >
+                          <XCircle className="h-4 w-4" strokeWidth={1.5} />
+                          Cancel booking
+                        </button>
+                      )}
+                    </div>
+                  )}
               </div>
             </div>
           ) : (
-            <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 text-slate-400">
-              <Users className="w-8 h-8 mx-auto mb-2 opacity-30" />
-              <p className="text-xs font-semibold">Select a reservation to view details</p>
+            <div className="rounded-xl border border-[#E5E1D8] bg-white p-8 text-center text-[#7A756D]">
+              <Users className="mx-auto mb-2 h-5 w-5" strokeWidth={1.5} />
+              <p className="text-sm text-[#524F49]">Select a reservation to view details</p>
             </div>
           )}
         </div>
@@ -697,108 +729,122 @@ export default function StaffReservationsPage() {
 
       {/* New Reservation Modal */}
       {newReservationModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-bold text-slate-900 text-lg">New Table Reservation</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/45 p-4">
+          <div className="w-full max-w-lg space-y-4 rounded-xl border border-[#E5E1D8] bg-white p-6">
+            <div className="flex items-center justify-between border-b border-[#E5E1D8] pb-3">
+              <h3 className="text-base font-medium text-[#161513]">New table reservation</h3>
               <button
+                type="button"
                 onClick={() => setNewReservationModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100"
+                aria-label="Close modal"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7A756D] transition-colors hover:bg-[#EFECE6] hover:text-[#161513]"
               >
-                <X className="w-5 h-5" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <form onSubmit={handleCreateReservation} className="space-y-3.5 text-xs">
+            <form onSubmit={handleCreateReservation} className="space-y-4 text-sm">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Guest Name *</label>
+                <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                  Guest name *
+                </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Rohan Mehta"
+                  placeholder="Rohan Mehta"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs focus:ring-2 focus:ring-orange-500"
+                  className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Phone Number *</label>
+                <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                  Phone number *
+                </label>
                 <input
                   type="tel"
                   required
                   placeholder="+91 98765 43210"
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs focus:ring-2 focus:ring-orange-500"
+                  className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Party Size *</label>
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Party size *
+                  </label>
                   <input
                     type="number"
                     min="1"
                     max="40"
                     value={partySize}
                     onChange={(e) => setPartySize(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Time Slot *</label>
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Time slot *
+                  </label>
                   <input
                     type="time"
                     required
                     value={resTime}
                     onChange={(e) => setResTime(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs focus:ring-2 focus:ring-orange-500"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Assign Table (Optional)</label>
+                <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                  Assign table
+                </label>
                 <select
                   value={selectedTableId}
                   onChange={(e) => setSelectedTableId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs focus:ring-2 focus:ring-orange-500"
+                  className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                 >
-                  <option value="">Auto / On Arrival</option>
+                  <option value="">Assign on arrival</option>
                   {tablesList.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.tableCode} ({t.capacity} seats, {t.section})
+                      {t.tableCode} ({t.capacity} seats · {t.section})
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Special Requests</label>
+                <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                  Special requests
+                </label>
                 <textarea
                   rows={2}
-                  placeholder="e.g. Birthday dinner, arrange small cake"
+                  placeholder="Window seat or birthday note"
                   value={specialRequests}
                   onChange={(e) => setSpecialRequests(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs focus:ring-2 focus:ring-orange-500"
+                  className="w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] p-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t">
+              <div className="flex items-center justify-end gap-2 border-t border-[#E5E1D8] pt-4">
                 <button
                   type="button"
                   onClick={() => setNewReservationModalOpen(false)}
-                  className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold"
+                  className="h-9 rounded-lg border border-[#E5E1D8] bg-white px-4 text-xs font-medium text-[#524F49] transition-colors hover:bg-[#EFECE6]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold shadow-xs disabled:opacity-50"
+                  className="h-9 rounded-lg bg-[#C84B1F] px-4 text-xs font-medium text-white transition-colors hover:bg-[#B03F17] disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Creating...' : 'Confirm Reservation'}
+                  {isSubmitting ? 'Saving...' : 'Confirm reservation'}
                 </button>
               </div>
             </form>
@@ -808,22 +854,22 @@ export default function StaffReservationsPage() {
 
       {/* Change Table Modal */}
       {changeTableModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4 text-xs">
-            <h3 className="text-base font-bold text-slate-900">Change Assigned Table</h3>
-            <p className="text-slate-500">
-              Select a new table for {selectedReservation?.guestName}.
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/45 p-4">
+          <div className="w-full max-w-sm space-y-4 rounded-xl border border-[#E5E1D8] bg-white p-5">
+            <h3 className="text-base font-medium text-[#161513]">Change assigned table</h3>
+            <p className="text-xs text-[#524F49]">
+              Select a table for {selectedReservation?.guestName}
             </p>
 
             <select
               value={assignTableId}
               onChange={(e) => setAssignTableId(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border rounded-xl font-semibold"
+              className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
             >
-              <option value="">Select Table...</option>
+              <option value="">Select table</option>
               {tablesList.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.tableCode} ({t.capacity} seats, {t.section})
+                  {t.tableCode} ({t.capacity} seats · {t.section})
                 </option>
               ))}
             </select>
@@ -832,16 +878,16 @@ export default function StaffReservationsPage() {
               <button
                 type="button"
                 onClick={() => setChangeTableModalOpen(false)}
-                className="px-3 py-1.5 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold"
+                className="h-9 rounded-lg border border-[#E5E1D8] bg-white px-3 text-xs font-medium text-[#524F49] transition-colors hover:bg-[#EFECE6]"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleChangeTable}
-                className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-bold"
+                className="h-9 rounded-lg bg-[#C84B1F] px-4 text-xs font-medium text-white transition-colors hover:bg-[#B03F17]"
               >
-                Save Table
+                Save table
               </button>
             </div>
           </div>

@@ -24,6 +24,7 @@ import {
   X,
   Tag,
   ChevronRight,
+  Calendar,
 } from 'lucide-react';
 import type { AuthMeResponseDto } from '@restaurant-saas/contracts';
 
@@ -32,6 +33,7 @@ const OWNER_NAV_ITEMS = [
   { href: '/owner/sales', label: 'Sales & Reports', icon: BarChart2 },
   { href: '/owner/menu', label: 'Menu Management', icon: UtensilsCrossed },
   { href: '/owner/tables', label: 'Tables & QR', icon: Layers },
+  { href: '/owner/reservations', label: 'Reservations', icon: Calendar },
   { href: '/owner/offers', label: 'Offers & Promotions', icon: Tag },
   { href: '/owner/staff', label: 'Staff & Roles', icon: Users2 },
   { href: '/owner/settings', label: 'Settings', icon: Settings },
