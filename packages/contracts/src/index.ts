@@ -10,3 +10,5 @@ export * from './offer.dto.js';
 export * from './platform.dto.js';
 export * from './notification.dto.js';
 export * from './reservations.dto.js';
+export * from './external-orders.dto.js';
+export * from './content-builder.dto.js';

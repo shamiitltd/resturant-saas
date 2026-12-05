@@ -670,6 +670,15 @@ export default function StaffBillingPage() {
                         ))}
                       </div>
 
+                      {order.discountMinor > 0 && (
+                        <div className="flex items-center justify-between border-t border-[#E5E1D8] bg-[#F0FDF4] px-3.5 py-1.5 text-xs font-medium text-[#166534]">
+                          <span>Offer discount applied</span>
+                          <span className="font-mono-code tabular-nums">
+                            -{formatMoney(order.discountMinor)}
+                          </span>
+                        </div>
+                      )}
+
                       <div className="flex items-center justify-between border-t border-[#E5E1D8] bg-white/80 px-3.5 py-2 text-xs font-bold text-slate-700">
                         <span>{order.orderNumber} Subtotal</span>
                         <span>{formatMoney(order.totalMinor)}</span>
@@ -697,6 +706,14 @@ export default function StaffBillingPage() {
                     {formatMoney(activeBill ? activeBill.taxMinor : selectedSession.estimatedTaxMinor)}
                   </span>
                 </div>
+                {(activeBill ? activeBill.discountMinor : selectedSession.estimatedDiscountMinor ?? 0) > 0 && (
+                  <div className="flex justify-between text-[#166534] font-medium">
+                    <span>Discount Applied</span>
+                    <span className="font-mono-code tabular-nums">
+                      -{formatMoney(activeBill ? activeBill.discountMinor : selectedSession.estimatedDiscountMinor)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between items-baseline border-t border-[#E5E1D8] pt-2.5">
                   <span className="text-sm font-semibold text-slate-900">Consolidated Total</span>
                   <span className="text-xl font-semibold text-[#C84B1F]">

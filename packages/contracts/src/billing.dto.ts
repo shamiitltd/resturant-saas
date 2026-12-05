@@ -117,6 +117,7 @@ export interface BillingQueueSessionDto {
   itemsCount: number;
   estimatedSubtotalMinor: number;
   estimatedTaxMinor: number;
+  estimatedDiscountMinor: number;
   estimatedTotalMinor: number;
   taxRatePercent: number | null;
   orders: Array<{
@@ -125,6 +126,7 @@ export interface BillingQueueSessionDto {
     status: string;
     subtotalMinor: number;
     taxMinor: number;
+    discountMinor: number;
     totalMinor: number;
     createdAt: string;
     items: Array<{
@@ -201,6 +203,7 @@ export interface CustomerBillSummaryDto {
   taxRatePercent: number | null;
   subtotalMinor: number;
   taxMinor: number;
+  discountMinor: number;
   totalMinor: number;
   bill: RestaurantBillDto | null;
   paymentSettings: {

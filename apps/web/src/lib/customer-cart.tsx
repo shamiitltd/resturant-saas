@@ -15,11 +15,25 @@ export interface CartItem {
   name: string;
   isVegetarian: boolean;
   basePriceMinor: number;
-  unitPriceMinor: number; // basePriceMinor + sum(modifier prices)
+  unitPriceMinor: number; // effective base + meal extras + sum(modifier prices)
   quantity: number;
   notes?: string;
   selectedModifiers: CartModifier[];
+  variantId?: string;
+  variantLabel?: string;
+  selectedMealComponentIds?: string[];
+  mealComponentNames?: string[];
+  mealExtraPriceMinor?: number;
   itemTotalMinor: number;
+}
+
+export interface CartAddOptions {
+  variantId?: string;
+  variantLabel?: string;
+  variantPriceMinor?: number;
+  selectedMealComponentIds?: string[];
+  mealComponentNames?: string[];
+  mealExtraPriceMinor?: number;
 }
 
 export interface TableSessionData {
@@ -50,7 +64,8 @@ interface CartContextValue {
     },
     quantity: number,
     selectedModifiers: CartModifier[],
-    notes?: string
+    notes?: string,
+    options?: CartAddOptions
   ) => void;
   updateQuantity: (cartItemId: string, newQuantity: number) => void;
   removeItem: (cartItemId: string) => void;
@@ -155,15 +170,20 @@ export function CustomerCartProvider({
     },
     quantity: number,
     selectedModifiers: CartModifier[],
-    notes?: string
+    notes?: string,
+    options?: CartAddOptions
   ) => {
     const modifierSum = selectedModifiers.reduce((sum, mod) => sum + mod.priceMinor, 0);
-    const unitPriceMinor = item.basePriceMinor + modifierSum;
+    const effectiveBase = options?.variantPriceMinor ?? item.basePriceMinor;
+    const mealExtra = options?.mealExtraPriceMinor ?? 0;
+    const unitPriceMinor = effectiveBase + mealExtra + modifierSum;
     const itemTotalMinor = unitPriceMinor * quantity;
 
     // Check if identical item configuration exists
     const modKey = selectedModifiers.map((m) => m.id).sort().join('-');
-    const cartItemId = `${item.id}-${modKey}-${notes?.trim() || 'std'}`;
+    const variantKey = options?.variantId || 'base';
+    const mealKey = (options?.selectedMealComponentIds || []).slice().sort().join(',') || 'nomeal';
+    const cartItemId = `${item.id}-${variantKey}-${mealKey}-${modKey}-${notes?.trim() || 'std'}`;
 
     setItems((prev) => {
       const existingIndex = prev.findIndex((i) => i.cartItemId === cartItemId);
@@ -185,11 +205,16 @@ export function CustomerCartProvider({
           itemId: item.id,
           name: item.name,
           isVegetarian: item.isVegetarian,
-          basePriceMinor: item.basePriceMinor,
+          basePriceMinor: effectiveBase,
           unitPriceMinor,
           quantity,
           notes,
           selectedModifiers,
+          variantId: options?.variantId,
+          variantLabel: options?.variantLabel,
+          selectedMealComponentIds: options?.selectedMealComponentIds,
+          mealComponentNames: options?.mealComponentNames,
+          mealExtraPriceMinor: options?.mealExtraPriceMinor,
           itemTotalMinor,
         },
       ];

@@ -183,6 +183,8 @@ function CartCheckoutContent() {
         offerCode: appliedOffer?.code || undefined,
         items: items.map((item) => ({
           itemId: item.itemId,
+          variantId: item.variantId,
+          selectedMealComponentIds: item.selectedMealComponentIds,
           quantity: item.quantity,
           modifierIds: item.selectedModifiers.map((m) => m.id),
           notes: item.notes,
@@ -344,8 +346,18 @@ function CartCheckoutContent() {
                       }`}
                     />
                   </span>
-                  <span className="font-bold text-slate-900 text-sm">{item.name}</span>
+                  <span className="font-bold text-slate-900 text-sm">
+                    {item.name}
+                    {item.variantLabel ? ` (${item.variantLabel})` : ''}
+                  </span>
                 </div>
+
+                {/* Meal Components Summary */}
+                {item.mealComponentNames && item.mealComponentNames.length > 0 && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    Includes: {item.mealComponentNames.join(', ')}
+                  </p>
+                )}
 
                 {/* Modifiers List */}
                 {item.selectedModifiers.length > 0 && (

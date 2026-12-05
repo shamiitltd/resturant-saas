@@ -12,20 +12,21 @@ export class PermissionsGuard implements CanActivate {
       context.getClass(),
     ]);
 
+    const req = context.switchToHttp().getRequest();
+    const tenantContext = req.tenantContext;
+
+    if (tenantContext?.actorType === 'PLATFORM_ADMIN') {
+      throw new ForbiddenException(
+        'Platform Super Admin cannot access restaurant operational endpoints'
+      );
+    }
+
     if (!requiredPermissions || requiredPermissions.length === 0) {
       return true;
     }
 
-    const req = context.switchToHttp().getRequest();
-    const tenantContext = req.tenantContext;
-
     if (!tenantContext) {
       throw new ForbiddenException('Tenant authorization context missing');
-    }
-
-    // Platform admin bypasses tenant permission restrictions
-    if (tenantContext.actorType === 'PLATFORM_ADMIN') {
-      return true;
     }
 
     const hasPermission = requiredPermissions.every((perm) =>

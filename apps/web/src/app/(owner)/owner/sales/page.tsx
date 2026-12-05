@@ -394,6 +394,13 @@ export default function SalesAndAnalyticsPage() {
                         const prevPcts = analytics.channelBreakdown
                           .slice(0, idx)
                           .reduce((acc, c) => acc + c.percentage, 0);
+                        const segColor =
+                          idx === 0 ||
+                          ['#C84B1F', '#FD5001', '#EF5301', '#E05A04', '#EA580C'].includes(
+                            (ch.color || '').toUpperCase()
+                          )
+                            ? 'var(--brand-accent, #C84B1F)'
+                            : ch.color;
                         return (
                           <circle
                             key={ch.channel}
@@ -401,7 +408,7 @@ export default function SalesAndAnalyticsPage() {
                             cy="18"
                             r="14"
                             fill="none"
-                            stroke={ch.color}
+                            stroke={segColor}
                             strokeWidth="5"
                             strokeDasharray={strokeDasharray}
                             strokeDashoffset={`-${prevPcts}`}
@@ -422,10 +429,18 @@ export default function SalesAndAnalyticsPage() {
               {/* Channels list */}
               <div className="space-y-1.5 text-xs">
                 {analytics?.channelBreakdown && analytics.channelBreakdown.length > 0 ? (
-                  analytics.channelBreakdown.map((ch) => (
+                  analytics.channelBreakdown.map((ch, idx) => {
+                    const dotColor =
+                      idx === 0 ||
+                      ['#C84B1F', '#FD5001', '#EF5301', '#E05A04', '#EA580C'].includes(
+                        (ch.color || '').toUpperCase()
+                      )
+                        ? 'var(--brand-accent, #C84B1F)'
+                        : ch.color;
+                    return (
                     <div key={ch.channel} className="flex items-center justify-between text-slate-600">
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: ch.color }} />
+                        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
                         <span className="truncate">{ch.name}</span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -435,7 +450,8 @@ export default function SalesAndAnalyticsPage() {
                         </span>
                       </div>
                     </div>
-                  ))
+                  );
+                  })
                 ) : (
                   <p className="text-center text-xs text-slate-400 italic py-2">
                     No channel sales recorded yet

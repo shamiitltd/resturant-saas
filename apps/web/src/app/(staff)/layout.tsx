@@ -3,11 +3,16 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChefHat, ClipboardList, User, Receipt, MapPin, LogOut, Calendar } from 'lucide-react';
+import { ChefHat, ClipboardList, User, Receipt, MapPin, LogOut, Calendar, Truck, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { fetchWithAuth } from '@/lib/api';
 import { NotificationBell } from '@/components/NotificationBell';
-import type { AuthMeResponseDto } from '@restaurant-saas/contracts';
+import {
+  fetchTenantThemeById,
+  getTenantThemeStyleVars,
+  isDarkThemePreset,
+} from '@/lib/tenant-theme';
+import type { AuthMeResponseDto, ThemePresetCode } from '@restaurant-saas/contracts';
 
 interface StationLink {
   href: string;
@@ -21,31 +26,37 @@ const ALL_STATIONS: StationLink[] = [
     href: '/reception',
     label: 'Reception',
     icon: ClipboardList,
-    roles: ['RECEPTIONIST', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
+    roles: ['RECEPTIONIST', 'MANAGER', 'OWNER'],
   },
   {
     href: '/billing',
     label: 'Billing',
     icon: Receipt,
-    roles: ['RECEPTIONIST', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
+    roles: ['RECEPTIONIST', 'MANAGER', 'OWNER'],
   },
   {
     href: '/kitchen',
     label: 'KDS',
     icon: ChefHat,
-    roles: ['CHEF', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
+    roles: ['CHEF', 'MANAGER', 'OWNER'],
   },
   {
     href: '/waiter',
     label: 'Waiter',
     icon: User,
-    roles: ['WAITER', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
+    roles: ['WAITER', 'MANAGER', 'OWNER'],
   },
   {
     href: '/reservations',
     label: 'Reservations',
     icon: Calendar,
-    roles: ['RECEPTIONIST', 'WAITER', 'MANAGER', 'OWNER', 'PLATFORM_ADMIN'],
+    roles: ['RECEPTIONIST', 'WAITER', 'MANAGER', 'OWNER'],
+  },
+  {
+    href: '/external-orders',
+    label: 'External Orders',
+    icon: Truck,
+    roles: ['RECEPTIONIST', 'MANAGER', 'OWNER'],
   },
 ];
 
@@ -62,6 +73,9 @@ export default function StaffLayout({
   const [userRole, setUserRole] = useState<string>('STAFF');
   const [outletName, setOutletName] = useState<string>('Main Outlet');
   const [allowedStations, setAllowedStations] = useState<StationLink[]>([]);
+  const [tenantId, setTenantId] = useState<string>('');
+  const [themePreset, setThemePreset] = useState<ThemePresetCode>('WARM_LINEN');
+  const [accentColor, setAccentColor] = useState<string>('#C84B1F');
 
   useEffect(() => {
     async function checkAuthAndRole() {
@@ -76,8 +90,18 @@ export default function StaffLayout({
         }
 
         const profile = await fetchWithAuth<AuthMeResponseDto>('/v1/auth/me');
+        if (profile.isPlatformAdmin) {
+          router.replace('/access-denied');
+          return;
+        }
         if (profile.memberships.length > 0) {
           const m = profile.memberships[0];
+          setTenantId(m.tenantId);
+          const themeRes = await fetchTenantThemeById(m.tenantId);
+          if (themeRes) {
+            setThemePreset(themeRes.themePreset);
+            setAccentColor(themeRes.accentColor);
+          }
           try {
             localStorage.setItem('staff_tenant_id', m.tenantId);
             if (m.locations.length > 0) {
@@ -86,11 +110,10 @@ export default function StaffLayout({
           } catch {}
         }
 
-        const role = profile.isPlatformAdmin
-          ? 'PLATFORM_ADMIN'
-          : profile.memberships[0]?.roles[0]?.code?.toUpperCase() ||
-            profile.memberships[0]?.roles[0]?.name?.toUpperCase() ||
-            'STAFF';
+        const role =
+          profile.memberships[0]?.roles[0]?.code?.toUpperCase() ||
+          profile.memberships[0]?.roles[0]?.name?.toUpperCase() ||
+          'STAFF';
 
         const name =
           profile.user.fullName ||
@@ -107,19 +130,19 @@ export default function StaffLayout({
 
         // Filter permitted stations based on user's role
         const permitted = ALL_STATIONS.filter(
-          (s) => s.roles.includes(role) || role === 'PLATFORM_ADMIN' || role === 'OWNER' || role === 'MANAGER'
+          (s) => s.roles.includes(role) || role === 'OWNER' || role === 'MANAGER'
         );
         setAllowedStations(permitted);
 
         // Enforce RBAC station routing:
         // If user is a CHEF, they cannot access /staff/reception or /staff/waiter
         if (role === 'CHEF') {
-          if (pathname.includes('/reception') || pathname.includes('/waiter') || pathname.includes('/billing') || pathname.includes('/reservations')) {
+          if (pathname.includes('/reception') || pathname.includes('/waiter') || pathname.includes('/billing') || pathname.includes('/reservations') || pathname.includes('/external-orders')) {
             router.replace('/kitchen');
             return;
           }
         } else if (role === 'WAITER') {
-          if (pathname.includes('/kitchen') || pathname.includes('/reception') || pathname.includes('/billing')) {
+          if (pathname.includes('/kitchen') || pathname.includes('/reception') || pathname.includes('/billing') || pathname.includes('/external-orders')) {
             router.replace('/waiter');
             return;
           }
@@ -140,6 +163,19 @@ export default function StaffLayout({
     checkAuthAndRole();
   }, [pathname, router]);
 
+  useEffect(() => {
+    const onThemeUpdated = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail) return;
+      if (!tenantId || !detail.tenantId || detail.tenantId === tenantId) {
+        setThemePreset(detail.themePreset);
+        setAccentColor(detail.accentColor);
+      }
+    };
+    window.addEventListener('tenant-theme-updated', onThemeUpdated);
+    return () => window.removeEventListener('tenant-theme-updated', onThemeUpdated);
+  }, [tenantId]);
+
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     router.replace('/login');
@@ -158,8 +194,19 @@ export default function StaffLayout({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F6F2] text-[#161513]">
-      <header className="sticky top-0 z-40 flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-b border-[#E5E1D8] bg-white px-4 py-2 sm:px-6">
+    <div
+      data-tenant-themed="true"
+      data-theme-mode={isDarkThemePreset(themePreset) ? 'dark' : 'light'}
+      className="flex min-h-screen flex-col transition-colors"
+      style={getTenantThemeStyleVars(themePreset, accentColor)}
+    >
+      <header
+        style={{
+          backgroundColor: 'var(--brand-card, #FFFFFF)',
+          borderColor: 'var(--brand-border, #E5E1D8)',
+        }}
+        className="sticky top-0 z-40 flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-b px-4 py-2 sm:px-6"
+      >
         <div className="flex items-center gap-4 overflow-x-auto scrollbar-none">
           <Link href={allowedStations[0]?.href || '/kitchen'} className="flex items-center gap-2 shrink-0">
             <span className="rounded-md bg-[#171614] px-2 py-0.5 font-mono-code text-[11px] font-medium text-white">
@@ -168,7 +215,13 @@ export default function StaffLayout({
             <span className="font-semibold text-[#161513] text-sm hidden sm:inline">Floor &amp; Kitchen</span>
           </Link>
 
-          <nav className="flex items-center gap-1 rounded-lg border border-[#E5E1D8] bg-[#EFECE6] p-1 text-xs font-medium">
+          <nav
+            style={{
+              backgroundColor: 'var(--brand-raised, #EFECE6)',
+              borderColor: 'var(--brand-border, #E5E1D8)',
+            }}
+            className="flex items-center gap-1 rounded-lg border p-1 text-xs font-medium"
+          >
             {allowedStations.map((station) => {
               const Icon = station.icon;
               const active = isCurrentActive(station.href);
@@ -176,11 +229,15 @@ export default function StaffLayout({
                 <Link
                   key={station.href}
                   href={station.href}
-                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-colors whitespace-nowrap ${
+                  style={
                     active
-                      ? 'bg-white text-[#C84B1F] shadow-2xs'
-                      : 'text-[#524F49] hover:text-[#161513]'
-                  }`}
+                      ? {
+                          backgroundColor: 'var(--brand-card, #FFFFFF)',
+                          color: 'var(--brand-accent, #C84B1F)',
+                        }
+                      : { color: 'var(--brand-text-secondary, #524F49)' }
+                  }
+                  className="flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-colors whitespace-nowrap"
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span>{station.label}</span>
@@ -191,6 +248,17 @@ export default function StaffLayout({
         </div>
 
         <div className="flex items-center gap-2.5 ml-auto">
+          {(userRole === 'OWNER' || userRole === 'MANAGER') && (
+            <Link
+              href="/owner/dashboard"
+              className="flex h-8 items-center gap-1.5 rounded-lg border border-[#E5E1D8] bg-[#EFECE6] px-2.5 text-xs font-medium text-[#161513] transition-colors hover:bg-[#E5E1D8]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-[#524F49]" strokeWidth={1.5} />
+              <span className="hidden sm:inline">Owner dashboard</span>
+              <span className="sm:hidden">Owner</span>
+            </Link>
+          )}
+
           <div className="hidden lg:flex items-center gap-1.5 rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-2.5 py-1 text-xs font-medium text-[#524F49]">
             <MapPin className="h-3.5 w-3.5 text-[#C84B1F]" />
             <span className="truncate max-w-[140px]">{outletName}</span>

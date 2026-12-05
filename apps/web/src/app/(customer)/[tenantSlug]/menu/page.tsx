@@ -3,8 +3,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { publicFetch } from '@/lib/api';
-import { CustomerCartProvider, useCustomerCart, CartModifier } from '@/lib/customer-cart';
+import { CustomerCartProvider, useCustomerCart, CartModifier, CartAddOptions } from '@/lib/customer-cart';
 import FoodDetailsModal from '../../components/FoodDetailsModal';
+import {
+  ContentBlockRenderer,
+  THEME_PRESET_STYLES,
+} from '@/components/ContentBlockRenderer';
+import { getTenantThemeStyleVars, isDarkThemePreset } from '@/lib/tenant-theme';
 import {
   Search,
   SlidersHorizontal,
@@ -16,7 +21,12 @@ import {
   UtensilsCrossed,
   Check,
 } from 'lucide-react';
-import type { PublicMenuResponseDto, MenuItemDto, MenuCategoryDto } from '@restaurant-saas/contracts';
+import type {
+  PublicMenuResponseDto,
+  MenuItemDto,
+  MenuCategoryDto,
+  PublicSiteResponseDto,
+} from '@restaurant-saas/contracts';
 
 function CustomerMenuContent() {
   const params = useParams();
@@ -26,6 +36,7 @@ function CustomerMenuContent() {
   const { session, setSession, addItem, totalItemCount, totalMinor, items: cartItems } = useCustomerCart();
 
   const [menu, setMenu] = useState<PublicMenuResponseDto | null>(null);
+  const [siteContent, setSiteContent] = useState<PublicSiteResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,9 +56,13 @@ function CustomerMenuContent() {
       try {
         setLoading(true);
         setError(null);
-        const data = await publicFetch<PublicMenuResponseDto>(`/v1/public/menu/${tenantSlug}`);
+        const [data, siteRes] = await Promise.all([
+          publicFetch<PublicMenuResponseDto>(`/v1/public/menu/${tenantSlug}`),
+          publicFetch<PublicSiteResponseDto>(`/v1/public/site/${tenantSlug}`).catch(() => null),
+        ]);
         if (!isMounted) return;
         setMenu(data);
+        setSiteContent(siteRes);
         if (session && session.taxRatePercent !== data.taxRatePercent) {
           setSession({ ...session, taxRatePercent: data.taxRatePercent });
         }
@@ -98,8 +113,13 @@ function CustomerMenuContent() {
   }, [menu, selectedCategory, searchQuery, vegOnly]);
 
   const handleItemAddClick = (item: MenuItemDto) => {
-    // If item has modifiers or options, open customization modal
-    if (item.modifierGroups && item.modifierGroups.length > 0) {
+    const hasCustomizations =
+      (item.modifierGroups && item.modifierGroups.length > 0) ||
+      (item.variants && item.variants.length > 0) ||
+      (item.mealComponents && item.mealComponents.length > 0);
+
+    // If item has variants, meal components, or modifiers, open customization modal
+    if (hasCustomizations) {
       setActiveItemForModal(item);
     } else {
       // Direct add to cart
@@ -120,7 +140,8 @@ function CustomerMenuContent() {
     item: MenuItemDto,
     quantity: number,
     selectedModifiers: CartModifier[],
-    notes?: string
+    notes?: string,
+    options?: CartAddOptions
   ) => {
     addItem(
       {
@@ -131,7 +152,8 @@ function CustomerMenuContent() {
       },
       quantity,
       selectedModifiers,
-      notes
+      notes,
+      options
     );
   };
 
@@ -163,22 +185,70 @@ function CustomerMenuContent() {
     );
   }
 
+  const activeTheme = siteContent
+    ? THEME_PRESET_STYLES[siteContent.themePreset] || THEME_PRESET_STYLES.WARM_LINEN
+    : null;
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-4 pb-28">
+    <div
+      data-tenant-themed="true"
+      data-theme-mode={
+        siteContent && isDarkThemePreset(siteContent.themePreset) ? 'dark' : 'light'
+      }
+      style={
+        siteContent
+          ? getTenantThemeStyleVars(siteContent.themePreset, siteContent.accentColor)
+          : undefined
+      }
+      className="min-h-screen transition-colors"
+    >
+      <div className="mx-auto max-w-5xl px-4 py-4 pb-28">
+        {siteContent && siteContent.blocks.length > 0 && (
+          <div className="mb-6">
+            <ContentBlockRenderer
+              themePreset={siteContent.themePreset}
+              accentColor={siteContent.accentColor}
+              blocks={siteContent.blocks}
+              activeOffers={siteContent.activeOffers}
+            />
+          </div>
+        )}
+
       {/* Restaurant & Table Header */}
-      <header className="rounded-xl border border-orange-100 bg-white p-5 shadow-xs mb-6">
+      <header
+        id="menu-catalog"
+        style={
+          activeTheme
+            ? {
+                backgroundColor: activeTheme.cardBg,
+                borderColor: activeTheme.border,
+                color: activeTheme.textPrimary,
+              }
+            : undefined
+        }
+        className="rounded-xl border border-orange-100 bg-white p-5 shadow-xs mb-6"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-600 text-white">
+              <span
+                style={{ backgroundColor: siteContent?.accentColor || '#C84B1F' }}
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-white"
+              >
                 <UtensilsCrossed className="h-4 w-4" />
               </span>
-              <h1 className="font-semibold text-slate-900 text-xl tracking-tight">
+              <h1
+                style={activeTheme ? { color: activeTheme.textPrimary } : undefined}
+                className="font-semibold text-slate-900 text-xl tracking-tight"
+              >
                 {menu.tenantName}
               </h1>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Freshly prepared to order • Contactless Table Service
+            <p
+              style={activeTheme ? { color: activeTheme.textMuted } : undefined}
+              className="text-xs text-slate-500 mt-1"
+            >
+              {siteContent?.tagline || 'Freshly prepared to order • Contactless Table Service'}
             </p>
           </div>
 
@@ -249,13 +319,27 @@ function CustomerMenuContent() {
       </header>
 
       {/* Category Navigation Pills */}
-      <nav className="sticky top-2 z-20 -mx-4 px-4 py-2 bg-slate-50/90 backdrop-blur-md overflow-x-auto scrollbar-none flex gap-2">
+      <nav
+        style={activeTheme ? { backgroundColor: activeTheme.pageBg } : undefined}
+        className="sticky top-2 z-20 -mx-4 px-4 py-2 bg-slate-50/90 backdrop-blur-md overflow-x-auto scrollbar-none flex gap-2"
+      >
         <button
           type="button"
           onClick={() => setSelectedCategory('all')}
+          style={
+            selectedCategory === 'all'
+              ? { backgroundColor: siteContent?.accentColor || '#161513', color: '#FFFFFF' }
+              : activeTheme
+              ? {
+                  backgroundColor: activeTheme.cardBg,
+                  borderColor: activeTheme.border,
+                  color: activeTheme.textSecondary,
+                }
+              : undefined
+          }
           className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition ${
             selectedCategory === 'all'
-              ? 'bg-slate-900 text-white shadow-xs'
+              ? 'text-white shadow-xs'
               : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
           }`}
         >
@@ -266,9 +350,20 @@ function CustomerMenuContent() {
             key={cat.id}
             type="button"
             onClick={() => setSelectedCategory(cat.id)}
+            style={
+              selectedCategory === cat.id
+                ? { backgroundColor: siteContent?.accentColor || '#C84B1F', color: '#FFFFFF' }
+                : activeTheme
+                ? {
+                    backgroundColor: activeTheme.cardBg,
+                    borderColor: activeTheme.border,
+                    color: activeTheme.textSecondary,
+                  }
+                : undefined
+            }
             className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition ${
               selectedCategory === cat.id
-                ? 'bg-orange-600 text-white shadow-xs'
+                ? 'text-white shadow-xs'
                 : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
             }`}
           >
@@ -307,7 +402,20 @@ function CustomerMenuContent() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {cat.items.map((item) => {
-                  const hasModifiers = item.modifierGroups && item.modifierGroups.length > 0;
+                  const hasVariants = Boolean(item.variants && item.variants.length > 0);
+                  const hasMealComponents = Boolean(item.mealComponents && item.mealComponents.length > 0);
+                  const hasModifiers = Boolean(item.modifierGroups && item.modifierGroups.length > 0);
+                  const hasOptions = hasVariants || hasMealComponents || hasModifiers;
+                  const activeVariants = (item.variants || []).filter((v) => v.isAvailable !== false);
+                  const minVariantPrice = activeVariants.length > 0
+                    ? Math.min(...activeVariants.map((v) => v.priceMinor))
+                    : item.basePriceMinor;
+                  const maxVariantPrice = activeVariants.length > 0
+                    ? Math.max(...activeVariants.map((v) => v.priceMinor))
+                    : item.basePriceMinor;
+                  const priceLabel = activeVariants.length > 0 && minVariantPrice !== maxVariantPrice
+                    ? `₹${(minVariantPrice / 100).toFixed(2)} – ₹${(maxVariantPrice / 100).toFixed(2)}`
+                    : `₹${(minVariantPrice / 100).toFixed(2)}`;
                   const itemInCartCount = cartItems
                     .filter((ci) => ci.itemId === item.id)
                     .reduce((sum, ci) => sum + ci.quantity, 0);
@@ -320,17 +428,31 @@ function CustomerMenuContent() {
                       <div>
                         {/* Veg / Non-Veg Indicator */}
                         <div className="flex items-center justify-between mb-2">
-                          <span
-                            className={`flex h-4 w-4 items-center justify-center rounded-xs border p-0.5 ${
-                              item.isVegetarian ? 'border-emerald-600' : 'border-red-600'
-                            }`}
-                          >
+                          <div className="flex items-center gap-2">
                             <span
-                              className={`h-2 w-2 rounded-full ${
-                                item.isVegetarian ? 'bg-emerald-600' : 'bg-red-600'
+                              className={`flex h-4 w-4 items-center justify-center rounded-xs border p-0.5 ${
+                                item.isVegetarian ? 'border-emerald-600' : 'border-red-600'
                               }`}
-                            />
-                          </span>
+                            >
+                              <span
+                                className={`h-2 w-2 rounded-full ${
+                                  item.isVegetarian ? 'bg-emerald-600' : 'bg-red-600'
+                                }`}
+                              />
+                            </span>
+                            {hasMealComponents && (
+                              <span className="rounded bg-[#FAF8F4] border border-[#E5E1D8] px-1.5 py-0.5 text-[10px] font-medium text-[#6B655D]">
+                                {item.itemType === 'THALI' ? 'Thali' : 'Meal'}
+                              </span>
+                            )}
+                            {item.spiceApplicable && item.spiceLevel && item.spiceLevel !== 'NO_SPICE' && (
+                              <span className="rounded bg-[#FAF8F4] border border-[#E5E1D8] px-1.5 py-0.5 text-[10px] font-medium text-[#6B655D]">
+                                {item.spiceLevel === 'CUSTOM'
+                                  ? item.customSpiceLabel || 'Custom Spice'
+                                  : item.spiceLevel.replace('_', ' ')}
+                              </span>
+                            )}
+                          </div>
 
                           {item.prepTimeMinutes && (
                             <span className="text-[11px] font-medium text-slate-400">
@@ -345,7 +467,12 @@ function CustomerMenuContent() {
                         </h3>
 
                         <div className="mt-1 font-semibold tabular-nums text-slate-900 text-sm">
-                          ₹{(item.basePriceMinor / 100).toFixed(2)}
+                          {priceLabel}
+                          {hasVariants && (
+                            <span className="ml-1.5 text-[11px] font-normal text-slate-500">
+                              ({activeVariants.length} sizes)
+                            </span>
+                          )}
                         </div>
 
                         {item.description && (
@@ -364,21 +491,32 @@ function CustomerMenuContent() {
                           </span>
                         ) : (
                           <span className="text-[11px] text-slate-400 font-medium">
-                            {hasModifiers ? 'Customizable' : 'Standard'}
+                            {hasVariants ? 'Select Size' : hasOptions ? 'Customizable' : 'Standard'}
                           </span>
                         )}
 
                         <button
                           type="button"
                           onClick={() => handleItemAddClick(item)}
+                          style={
+                            hasOptions
+                              ? {
+                                  borderColor: siteContent?.accentColor || '#C84B1F',
+                                  color: siteContent?.accentColor || '#C84B1F',
+                                }
+                              : {
+                                  backgroundColor: siteContent?.accentColor || '#C84B1F',
+                                  color: '#FFFFFF',
+                                }
+                          }
                           className={`flex items-center gap-1 rounded-xl px-3.5 py-1.5 font-bold text-xs transition ${
-                            hasModifiers
-                              ? 'bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100'
-                              : 'bg-orange-600 text-white shadow-xs hover:bg-orange-700'
+                            hasOptions
+                              ? 'bg-white border hover:opacity-90'
+                              : 'text-white shadow-xs hover:opacity-90'
                           }`}
                         >
                           <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-                          <span>{hasModifiers ? 'Customize' : 'Add'}</span>
+                          <span>{hasOptions ? 'Customize' : 'Add'}</span>
                         </button>
                       </div>
                     </div>
@@ -396,7 +534,8 @@ function CustomerMenuContent() {
           <button
             type="button"
             onClick={() => router.push(`/${tenantSlug}/cart`)}
-            className="flex w-full items-center justify-between rounded-xl bg-[#C84B1F] px-5 py-3.5 text-white shadow-sm transition-colors hover:bg-[#AC3D16] active:scale-[0.99]"
+            style={{ backgroundColor: siteContent?.accentColor || '#C84B1F' }}
+            className="flex w-full items-center justify-between rounded-xl px-5 py-3.5 text-white shadow-sm transition-opacity hover:opacity-95 active:scale-[0.99]"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/20">
@@ -428,6 +567,7 @@ function CustomerMenuContent() {
           onAddToCart={handleModalAddToCart}
         />
       )}
+      </div>
     </div>
   );
 }

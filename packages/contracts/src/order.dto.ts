@@ -20,6 +20,8 @@ export interface ResolveQrResponseDto {
 export interface OrderItemSubmissionDto {
   itemId: string;
   quantity: number;
+  variantId?: string;
+  selectedMealComponentIds?: string[];
   modifierIds?: string[];
   notes?: string;
 }
@@ -112,6 +114,9 @@ export interface StaffOrderDto {
   settlementNotes?: string;
   waiterId?: string;
   waiterName?: string;
+  sourceChannel?: string;
+  fulfilmentType?: string;
+  externalOrderCode?: string;
   serviceMode: 'TABLE_SERVICE' | 'COUNTER_SERVICE' | 'HYBRID';
   createdAt: string;
   updatedAt: string;

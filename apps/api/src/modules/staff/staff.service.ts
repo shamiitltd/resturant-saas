@@ -18,7 +18,7 @@ import type { TenantContextDto } from '@restaurant-saas/contracts';
 
 const ALLOWED_TRANSITIONS: Record<OrderLifecycleStatus, OrderLifecycleStatus[]> = {
   PLACED: ['ACCEPTED', 'PREPARING', 'REJECTED', 'CANCELLED'],
-  ACCEPTED: ['PREPARING', 'CANCELLED'],
+  ACCEPTED: ['PREPARING', 'READY', 'CANCELLED'],
   PREPARING: ['READY', 'CANCELLED'],
   READY: ['SERVED', 'COMPLETED', 'CANCELLED'],
   SERVED: ['COMPLETED'],
@@ -134,6 +134,7 @@ export class StaffService {
 
     let sql = `
       SELECT o.id, o.order_number, o.table_session_id, o.table_id,
+             o.source_channel, o.fulfilment_type, eom.external_order_code,
              rt.table_code, rt.label as table_label,
              o.status, o.currency, o.subtotal_minor, o.tax_minor, o.total_minor,
              o.chef_eta_minutes, o.eta_updated_at, o.special_instructions,
@@ -145,6 +146,7 @@ export class StaffService {
       FROM orders o
       JOIN locations loc ON loc.id = o.location_id
       LEFT JOIN restaurant_tables rt ON rt.id = o.table_id
+      LEFT JOIN external_order_mappings eom ON eom.internal_order_id = o.id
       LEFT JOIN profiles p ON p.id = o.waiter_id
       WHERE o.tenant_id = $1 AND o.location_id = $2
     `;
@@ -209,8 +211,11 @@ export class StaffService {
       orderNumber: row.order_number,
       tableSessionId: row.table_session_id || undefined,
       tableId: row.table_id || undefined,
-      tableCode: row.table_code || 'T-DINE',
-      tableLabel: row.table_label || 'Dine-in Table',
+      tableCode: row.table_code || (row.source_channel && row.source_channel !== 'QR_DINE_IN' ? row.source_channel : 'T-DINE'),
+      tableLabel: row.table_label || (row.external_order_code ? `${row.source_channel} #${row.external_order_code}` : 'Dine-in Table'),
+      sourceChannel: row.source_channel || 'QR_DINE_IN',
+      fulfilmentType: row.fulfilment_type || 'DINE_IN',
+      externalOrderCode: row.external_order_code || undefined,
       status: row.status as OrderLifecycleStatus,
       currency: row.currency,
       subtotalMinor: row.subtotal_minor,
@@ -241,6 +246,7 @@ export class StaffService {
   ): Promise<StaffOrderDto> {
     const orders = await this.db.query<any>(
       `SELECT o.id, o.order_number, o.table_session_id, o.table_id,
+              o.source_channel, o.fulfilment_type, eom.external_order_code,
               rt.table_code, rt.label as table_label,
               o.status, o.currency, o.subtotal_minor, o.tax_minor, o.total_minor,
               o.chef_eta_minutes, o.eta_updated_at, o.special_instructions,
@@ -253,6 +259,7 @@ export class StaffService {
        FROM orders o
        JOIN locations loc ON loc.id = o.location_id
        LEFT JOIN restaurant_tables rt ON rt.id = o.table_id
+       LEFT JOIN external_order_mappings eom ON eom.internal_order_id = o.id
        LEFT JOIN profiles p ON p.id = o.waiter_id
        WHERE o.id = $1`,
       [orderId]
@@ -295,8 +302,11 @@ export class StaffService {
       orderNumber: row.order_number,
       tableSessionId: row.table_session_id || undefined,
       tableId: row.table_id || undefined,
-      tableCode: row.table_code || 'T-DINE',
-      tableLabel: row.table_label || 'Dine-in Table',
+      tableCode: row.table_code || (row.source_channel && row.source_channel !== 'QR_DINE_IN' ? row.source_channel : 'T-DINE'),
+      tableLabel: row.table_label || (row.external_order_code ? `${row.source_channel} #${row.external_order_code}` : 'Dine-in Table'),
+      sourceChannel: row.source_channel || 'QR_DINE_IN',
+      fulfilmentType: row.fulfilment_type || 'DINE_IN',
+      externalOrderCode: row.external_order_code || undefined,
       status: row.status as OrderLifecycleStatus,
       currency: row.currency,
       subtotalMinor: row.subtotal_minor,
@@ -346,10 +356,11 @@ export class StaffService {
         tenant_id: string;
         location_id: string;
         status: OrderLifecycleStatus;
+        source_channel?: string;
         service_mode: 'TABLE_SERVICE' | 'COUNTER_SERVICE' | 'HYBRID';
         chef_eta_minutes: number | null;
       }>(
-        `SELECT o.id, o.tenant_id, o.location_id, o.status, loc.service_mode, o.chef_eta_minutes
+        `SELECT o.id, o.tenant_id, o.location_id, o.status, o.source_channel, loc.service_mode, o.chef_eta_minutes
          FROM orders o
          JOIN locations loc ON loc.id = o.location_id
          WHERE o.id = $1
@@ -458,6 +469,17 @@ export class StaffService {
          WHERE id = $5::uuid`,
         updateParams
       );
+
+      if (currentOrder.source_channel && currentOrder.source_channel !== 'QR_DINE_IN') {
+        await client.query(
+          `UPDATE external_order_mappings
+           SET source_status = $1::varchar,
+               last_synced_at = now(),
+               updated_at = now()
+           WHERE internal_order_id = $2::uuid`,
+          [targetStatus, orderId]
+        );
+      }
 
       // 6. Record Immutable Audit Event
       const eventNotes = dto.notes || (targetStatus === 'REJECTED' ? dto.rejectionReason : targetStatus === 'CANCELLED' ? dto.cancellationReason : undefined);
