@@ -13,6 +13,8 @@ import { OffersModule } from './modules/offers/offers.module.js';
 import { PlatformModule } from './modules/platform/platform.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { ReservationsModule } from './modules/reservations/reservations.module.js';
+import { ExternalOrdersModule } from './modules/external-orders/external-orders.module.js';
+import { ContentBuilderModule } from './modules/content-builder/content-builder.module.js';
 import { TenantContextMiddleware } from './modules/tenant/tenant-context.middleware.js';
 
 @Module({
@@ -31,6 +33,8 @@ import { TenantContextMiddleware } from './modules/tenant/tenant-context.middlew
     PlatformModule,
     NotificationsModule,
     ReservationsModule,
+    ExternalOrdersModule,
+    ContentBuilderModule,
   ],
   controllers: [],
 })

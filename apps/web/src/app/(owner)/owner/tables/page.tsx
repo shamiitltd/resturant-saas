@@ -124,6 +124,8 @@ export default function OwnerTablesPage() {
   const [createCode, setCreateCode] = useState('');
   const [createLabel, setCreateLabel] = useState('');
   const [createSection, setCreateSection] = useState('Main Dining');
+  const [createCustomSection, setCreateCustomSection] = useState('');
+  const [editCustomSection, setEditCustomSection] = useState('');
   const [createType, setCreateType] = useState<TableType>('STANDARD');
   const [createCapacity, setCreateCapacity] = useState(4);
   const [createMinCapacity, setCreateMinCapacity] = useState(1);
@@ -245,7 +247,10 @@ export default function OwnerTablesPage() {
         body: JSON.stringify({
           tableCode: editCode.trim(),
           label: editLabel.trim(),
-          section: editSection.trim() || 'Main Dining',
+          section:
+        editSection === '__CUSTOM__'
+          ? editCustomSection.trim() || 'Main Dining'
+          : editSection.trim() || 'Main Dining',
           tableType: editType,
           capacity: editCapacity,
           minCapacity: editMinCapacity,
@@ -325,7 +330,10 @@ export default function OwnerTablesPage() {
           locationId: selectedLocationId || undefined,
           tableCode: createCode.trim(),
           label: createLabel.trim(),
-          section: createSection.trim() || 'Main Dining',
+          section:
+          createSection === '__CUSTOM__'
+            ? createCustomSection.trim() || 'Main Dining'
+            : createSection.trim() || 'Main Dining',
           tableType: createType,
           capacity: createCapacity,
           minCapacity: createMinCapacity,
@@ -336,6 +344,8 @@ export default function OwnerTablesPage() {
       setShowCreateModal(false);
       setCreateCode('');
       setCreateLabel('');
+      setCreateSection('Main Dining');
+      setCreateCustomSection('');
       setCreateNotes('');
       setFeedback({
         type: 'success',
@@ -762,16 +772,44 @@ export default function OwnerTablesPage() {
 
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs font-semibold text-slate-700">
+                            <label className="mb-1 block text-xs font-medium text-[#524F49]">
                               Section / Area *
                             </label>
-                            <input
-                              type="text"
-                              list="section-suggestions"
-                              value={editSection}
-                              onChange={(e) => setEditSection(e.target.value)}
-                              className="mt-1 w-full rounded-lg border border-[#E5E1D8] px-3 py-1.5 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
+                            <CustomSelect
+                              ariaLabel="Section or area"
+                              variant="ember"
+                              size="sm"
+                              value={
+                                availableSectionSuggestions.includes(editSection)
+                                  ? editSection
+                                  : '__CUSTOM__'
+                              }
+                              onChange={(val) => {
+                                if (val === '__CUSTOM__') {
+                                  setEditSection('__CUSTOM__');
+                                  setEditCustomSection('');
+                                } else {
+                                  setEditSection(val);
+                                }
+                              }}
+                              options={[
+                                ...availableSectionSuggestions.map((sec) => ({
+                                  value: sec,
+                                  label: sec,
+                                })),
+                                { value: '__CUSTOM__', label: '+ Custom section' },
+                              ]}
                             />
+                            {editSection === '__CUSTOM__' && (
+                              <input
+                                type="text"
+                                required
+                                placeholder="Enter custom section"
+                                value={editCustomSection}
+                                onChange={(e) => setEditCustomSection(e.target.value)}
+                                className="mt-2 h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
+                              />
+                            )}
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -935,79 +973,96 @@ export default function OwnerTablesPage() {
       {/* Create Table Modal */}
       {showCreateModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#161513]/45 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-table-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#E5E1D8] bg-white shadow-lg">
-            <div className="flex items-center justify-between border-b border-[#E5E1D8] px-5 py-4">
+          <div className="w-full max-w-md rounded-xl border border-[#E5E1D8] bg-white">
+            <div className="flex items-start justify-between border-b border-[#E5E1D8] px-5 py-4">
               <div>
-                <h2 id="create-table-title" className="text-lg font-bold text-slate-900">
-                  Add New Table
+                <h2 id="create-table-title" className="text-base font-medium text-[#161513]">
+                  Add new table
                 </h2>
-                <p className="text-xs text-slate-500">
-                  A unique cryptographic QR code will be generated automatically.
+                <p className="mt-0.5 text-xs text-[#7A756D]">
+                  Generates a unique QR ordering code automatically
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
                 aria-label="Close modal"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7A756D] transition-colors hover:bg-[#EFECE6] hover:text-[#161513]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleCreateTable} className="space-y-4 p-5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Table Code *
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Table code *
                   </label>
                   <input
                     type="text"
                     required
                     maxLength={32}
-                    placeholder="e.g. T12"
+                    placeholder="T12"
                     value={createCode}
                     onChange={(e) => setCreateCode(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#E5E1D8] px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 font-mono-code text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Display Label *
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Display label *
                   </label>
                   <input
                     type="text"
                     required
                     maxLength={64}
-                    placeholder="e.g. Table 12"
+                    placeholder="Table 12"
                     value={createLabel}
                     onChange={(e) => setCreateLabel(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#E5E1D8] px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
                     Section / Area
                   </label>
-                  <input
-                    type="text"
-                    list="section-suggestions"
+                  <CustomSelect
+                    ariaLabel="Select dining section"
+                    variant="ember"
+                    size="sm"
                     value={createSection}
-                    onChange={(e) => setCreateSection(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#E5E1D8] px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
+                    onChange={(val) => setCreateSection(val)}
+                    options={[
+                      ...availableSectionSuggestions.map((sec) => ({
+                        value: sec,
+                        label: sec,
+                      })),
+                      { value: '__CUSTOM__', label: '+ Custom section' },
+                    ]}
                   />
+                  {createSection === '__CUSTOM__' && (
+                    <input
+                      type="text"
+                      required
+                      placeholder="Enter custom section"
+                      value={createCustomSection}
+                      onChange={(e) => setCreateCustomSection(e.target.value)}
+                      className="mt-2 h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
+                    />
+                  )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Table Type
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Table type
                   </label>
                   <CustomSelect
                     ariaLabel="Create Table Type"
@@ -1025,8 +1080,8 @@ export default function OwnerTablesPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Seating Capacity *
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Seating capacity *
                   </label>
                   <input
                     type="number"
@@ -1035,12 +1090,12 @@ export default function OwnerTablesPage() {
                     required
                     value={createCapacity}
                     onChange={(e) => setCreateCapacity(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-[#E5E1D8] px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Min Party Size
+                  <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                    Min party size
                   </label>
                   <input
                     type="number"
@@ -1049,52 +1104,52 @@ export default function OwnerTablesPage() {
                     required
                     value={createMinCapacity}
                     onChange={(e) => setCreateMinCapacity(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-[#E5E1D8] px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm tabular-nums text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
-                  Notes (Optional)
+                <label className="mb-1.5 block text-xs font-medium text-[#524F49]">
+                  Notes
                 </label>
                 <input
                   type="text"
                   maxLength={200}
-                  placeholder="Optional seating notes"
+                  placeholder="Window seat or wheelchair access"
                   value={createNotes}
                   onChange={(e) => setCreateNotes(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#E5E1D8] px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3 text-sm text-[#161513] focus:border-[#C84B1F] focus:outline-none"
                 />
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E5E1D8] bg-slate-50 px-3 py-2.5">
-                <span className="text-xs font-semibold text-slate-800">
-                  Enable QR Ordering immediately
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#E5E1D8] bg-[#F7F6F2] px-3.5 py-2.5">
+                <span className="text-xs font-medium text-[#161513]">
+                  Enable QR ordering immediately
                 </span>
                 <input
                   type="checkbox"
                   checked={createAllowQr}
                   onChange={(e) => setCreateAllowQr(e.target.checked)}
-                  className="h-4 w-4 rounded accent-orange-600"
+                  className="h-4 w-4 rounded accent-[#C84B1F]"
                 />
               </label>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 border-t border-[#E5E1D8] pt-4">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="rounded-xl border border-[#E5E1D8] bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="h-9 rounded-lg border border-[#E5E1D8] bg-white px-4 text-xs font-medium text-[#524F49] transition-colors hover:bg-[#EFECE6]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C84B1F] px-4 text-xs font-medium text-white transition-colors hover:bg-[#B03F17] disabled:opacity-50"
                 >
-                  <Plus className="h-4 w-4" />
-                  {creating ? 'Creating...' : 'Create Table & QR'}
+                  <Plus className="h-4 w-4" strokeWidth={1.5} />
+                  {creating ? 'Creating...' : 'Create table & QR'}
                 </button>
               </div>
             </form>

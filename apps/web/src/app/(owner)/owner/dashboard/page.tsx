@@ -352,25 +352,34 @@ export default function OwnerDashboardPage() {
             </h3>
             {analytics?.channelBreakdown && analytics.channelBreakdown.length > 0 ? (
               <div className="space-y-2">
-                {analytics.channelBreakdown.map((ch) => (
-                  <div key={ch.channel} className="space-y-1 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-[#161513]">{ch.name}</span>
-                      <span className="font-mono-code text-[#524F49]">
-                        {ch.percentage}% ({ch.ordersCount})
-                      </span>
+                {analytics.channelBreakdown.map((ch, idx) => {
+                  const barColor =
+                    idx === 0 ||
+                    ['#C84B1F', '#FD5001', '#EF5301', '#E05A04', '#EA580C'].includes(
+                      (ch.color || '').toUpperCase()
+                    )
+                      ? 'var(--brand-accent, #C84B1F)'
+                      : ch.color || 'var(--brand-accent, #C84B1F)';
+                  return (
+                    <div key={ch.channel} className="space-y-1 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium text-[#161513]">{ch.name}</span>
+                        <span className="font-mono-code text-[#524F49]">
+                          {ch.percentage}% ({ch.ordersCount})
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE6]">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${ch.percentage}%`,
+                            backgroundColor: barColor,
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE6]">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${ch.percentage}%`,
-                          backgroundColor: ch.color || '#C84B1F',
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <p className="text-xs text-[#7A756D]">No channel activity recorded yet.</p>

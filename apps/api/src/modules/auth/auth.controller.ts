@@ -38,6 +38,17 @@ export class AuthController {
     return this.authService.devConfirmEmail(email);
   }
 
+  @Post('dev-signup')
+  @HttpCode(HttpStatus.CREATED)
+  async devSignup(
+    @Body('email') email: string,
+    @Body('password') password: string,
+    @Body('fullName') fullName?: string,
+    @Body('phone') phone?: string
+  ) {
+    return this.authService.devSignupUser(email, password, fullName, phone);
+  }
+
   @Post('dev-recovery-link')
   @HttpCode(HttpStatus.OK)
   async devRecoveryLink(

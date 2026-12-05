@@ -364,11 +364,12 @@ export class BillingService {
       currency: string;
       subtotal_minor: number;
       tax_minor: number;
+      discount_minor: number;
       total_minor: number;
       created_at: Date;
     }>(
       `SELECT id, table_session_id, order_number, status, currency,
-              subtotal_minor, tax_minor, total_minor, created_at
+              subtotal_minor, tax_minor, discount_minor, total_minor, created_at
        FROM orders
        WHERE tenant_id = $1 AND location_id = $2
          AND table_session_id = ANY($3::uuid[])
@@ -437,12 +438,19 @@ export class BillingService {
       }
 
       const estimatedSubtotalMinor = eligibleOrders.reduce((sum, o) => sum + Number(o.subtotal_minor), 0);
+      const estimatedDiscountMinor = eligibleOrders.reduce(
+        (sum, o) => sum + Number(o.discount_minor || 0),
+        0
+      );
       const ordersTaxSum = eligibleOrders.reduce((sum, o) => sum + Number(o.tax_minor), 0);
       const estimatedTaxMinor =
         tenantTaxRate !== null && tenantTaxRate > 0
           ? Math.round(estimatedSubtotalMinor * (tenantTaxRate / 100))
           : ordersTaxSum;
-      const estimatedTotalMinor = estimatedSubtotalMinor + estimatedTaxMinor;
+      const estimatedTotalMinor = Math.max(
+        0,
+        estimatedSubtotalMinor + estimatedTaxMinor - estimatedDiscountMinor
+      );
       const itemsCount = eligibleOrders.reduce((sum, o) => {
         const orderItems = itemsByOrder.get(o.id) || [];
         return sum + orderItems.reduce((iSum, item) => iSum + item.quantity, 0);
@@ -461,6 +469,7 @@ export class BillingService {
         itemsCount,
         estimatedSubtotalMinor,
         estimatedTaxMinor,
+        estimatedDiscountMinor,
         estimatedTotalMinor,
         taxRatePercent: tenantTaxRate,
         orders: eligibleOrders.map((o) => ({
@@ -469,6 +478,7 @@ export class BillingService {
           status: o.status,
           subtotalMinor: Number(o.subtotal_minor),
           taxMinor: Number(o.tax_minor),
+          discountMinor: Number(o.discount_minor || 0),
           totalMinor: Number(o.total_minor),
           createdAt: new Date(o.created_at).toISOString(),
           items: itemsByOrder.get(o.id) || [],
@@ -1266,9 +1276,10 @@ export class BillingService {
       currency: string;
       subtotal_minor: number;
       tax_minor: number;
+      discount_minor: number;
       total_minor: number;
     }>(
-      `SELECT currency, subtotal_minor, tax_minor, total_minor
+      `SELECT currency, subtotal_minor, tax_minor, discount_minor, total_minor
        FROM orders
        WHERE tenant_id = $1 AND table_session_id = $2
          AND status NOT IN ('CANCELLED', 'REJECTED')`,
@@ -1276,6 +1287,7 @@ export class BillingService {
     );
 
     const subtotalMinor = ordersRes.rows.reduce((sum, o) => sum + Number(o.subtotal_minor), 0);
+    const discountMinor = ordersRes.rows.reduce((sum, o) => sum + Number(o.discount_minor || 0), 0);
     const ordersTaxSum = ordersRes.rows.reduce((sum, o) => sum + Number(o.tax_minor), 0);
     const sessionTaxRate =
       s.tax_rate_percent !== null && s.tax_rate_percent !== undefined ? Number(s.tax_rate_percent) : null;
@@ -1283,7 +1295,7 @@ export class BillingService {
       sessionTaxRate !== null && sessionTaxRate > 0
         ? Math.round(subtotalMinor * (sessionTaxRate / 100))
         : ordersTaxSum;
-    const totalMinor = subtotalMinor + taxMinor;
+    const totalMinor = Math.max(0, subtotalMinor + taxMinor - discountMinor);
 
     const activeBillRes = await this.db.query<{ id: string }>(
       `SELECT id FROM restaurant_bills
@@ -1322,6 +1334,7 @@ export class BillingService {
         s.tax_rate_percent !== null && s.tax_rate_percent !== undefined ? Number(s.tax_rate_percent) : null,
       subtotalMinor: bill ? bill.subtotalMinor : subtotalMinor,
       taxMinor: bill ? bill.taxMinor : taxMinor,
+      discountMinor: bill ? bill.discountMinor : discountMinor,
       totalMinor: bill ? bill.totalMinor : totalMinor,
       bill,
       paymentSettings: activeSettings

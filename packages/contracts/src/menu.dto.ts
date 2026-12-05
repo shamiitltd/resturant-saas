@@ -1,3 +1,24 @@
+export type MenuItemType =
+  | 'REGULAR_FOOD'
+  | 'BEVERAGE'
+  | 'THALI'
+  | 'COMBO_MEAL'
+  | 'BREAKFAST_COMBO'
+  | 'LUNCH_MEAL'
+  | 'DINNER_MEAL'
+  | 'FIXED_MEAL'
+  | 'CUSTOM_MEAL';
+
+export type FoodType = 'VEG' | 'NON_VEG' | 'VEGAN' | 'EGG';
+
+export type SpiceLevel =
+  | 'NO_SPICE'
+  | 'MILD'
+  | 'MEDIUM'
+  | 'SPICY'
+  | 'EXTRA_SPICY'
+  | 'CUSTOM';
+
 export interface MenuItemModifierDto {
   id: string;
   name: string;
@@ -16,6 +37,36 @@ export interface ModifierGroupDto {
   modifiers: MenuItemModifierDto[];
 }
 
+export interface MenuItemVariantDto {
+  id: string;
+  label: string;
+  quantityValue?: number | null;
+  unit?: string | null;
+  priceMinor: number;
+  isDefault: boolean;
+  isAvailable: boolean;
+  displayOrder?: number;
+}
+
+export interface MenuItemMealComponentDto {
+  id: string;
+  componentName: string;
+  quantityLabel: string;
+  isOptional: boolean;
+  allowCustomerChoice: boolean;
+  choiceOptions: string[];
+  extraPriceMinor: number;
+  isAvailable: boolean;
+  displayOrder?: number;
+}
+
+export interface MenuItemAddonInputDto {
+  id?: string;
+  name: string;
+  priceMinor: number;
+  isAvailable?: boolean;
+}
+
 export interface MenuItemDto {
   id: string;
   categoryId: string;
@@ -28,6 +79,15 @@ export interface MenuItemDto {
   isAvailable: boolean;
   isVegetarian: boolean;
   prepTimeMinutes: number;
+  itemType?: MenuItemType;
+  foodType?: FoodType;
+  spiceApplicable?: boolean;
+  spiceLevel?: SpiceLevel | null;
+  customSpiceLabel?: string | null;
+  availableDays?: string[];
+  availabilityNote?: string | null;
+  variants?: MenuItemVariantDto[];
+  mealComponents?: MenuItemMealComponentDto[];
   modifierGroups?: ModifierGroupDto[];
 }
 
@@ -72,10 +132,20 @@ export interface CreateMenuItemDto {
   name: string;
   description?: string;
   basePriceMinor: number;
-  isVegetarian: boolean;
+  isVegetarian?: boolean;
   prepTimeMinutes?: number;
   imageUrl?: string;
   isAvailable?: boolean;
+  itemType?: MenuItemType;
+  foodType?: FoodType;
+  spiceApplicable?: boolean;
+  spiceLevel?: SpiceLevel | null;
+  customSpiceLabel?: string | null;
+  availableDays?: string[];
+  availabilityNote?: string | null;
+  variants?: Array<Omit<MenuItemVariantDto, 'id'> & { id?: string }>;
+  mealComponents?: Array<Omit<MenuItemMealComponentDto, 'id'> & { id?: string }>;
+  addons?: MenuItemAddonInputDto[];
 }
 
 export interface UpdateMenuItemDto {
@@ -87,6 +157,16 @@ export interface UpdateMenuItemDto {
   prepTimeMinutes?: number;
   imageUrl?: string;
   isAvailable?: boolean;
+  itemType?: MenuItemType;
+  foodType?: FoodType;
+  spiceApplicable?: boolean;
+  spiceLevel?: SpiceLevel | null;
+  customSpiceLabel?: string | null;
+  availableDays?: string[];
+  availabilityNote?: string | null;
+  variants?: Array<Omit<MenuItemVariantDto, 'id'> & { id?: string }>;
+  mealComponents?: Array<Omit<MenuItemMealComponentDto, 'id'> & { id?: string }>;
+  addons?: MenuItemAddonInputDto[];
 }
 
 export interface ToggleMenuItemAvailabilityDto {

@@ -212,6 +212,9 @@ export default function KitchenDisplayPage() {
                         <span className="font-mono-code text-xs text-[#7A756D]">
                           #{order.orderNumber}
                         </span>
+                        {order.sourceChannel && order.sourceChannel !== 'QR_DINE_IN' && (
+                          <Badge tone="warning">{order.fulfilmentType || 'DELIVERY'}</Badge>
+                        )}
                       </div>
                       <p className="text-[11px] text-[#7A756D]">{order.tableLabel}</p>
                     </div>
@@ -309,6 +312,9 @@ export default function KitchenDisplayPage() {
                         <span className="font-mono-code text-xs text-[#7A756D]">
                           #{order.orderNumber}
                         </span>
+                        {order.sourceChannel && order.sourceChannel !== 'QR_DINE_IN' && (
+                          <Badge tone="warning">{order.fulfilmentType || 'DELIVERY'}</Badge>
+                        )}
                       </div>
                       <p className="text-[11px] text-[#7A756D]">{order.tableLabel}</p>
                     </div>
@@ -410,9 +416,16 @@ export default function KitchenDisplayPage() {
                         <span className="font-mono-code text-xs text-[#7A756D]">
                           #{order.orderNumber}
                         </span>
+                        {order.sourceChannel && order.sourceChannel !== 'QR_DINE_IN' && (
+                          <Badge tone="warning">{order.fulfilmentType || 'DELIVERY'}</Badge>
+                        )}
                       </div>
                       <p className="text-[11px] text-[#7A756D]">
-                        {order.serviceMode === 'COUNTER_SERVICE' ? 'Counter Pickup' : 'Table Service'}
+                        {order.sourceChannel && order.sourceChannel !== 'QR_DINE_IN'
+                          ? `${order.tableLabel} · Rider pickup`
+                          : order.serviceMode === 'COUNTER_SERVICE'
+                          ? 'Counter Pickup'
+                          : 'Table Service'}
                       </p>
                     </div>
                     <Badge tone="success">PLATED</Badge>

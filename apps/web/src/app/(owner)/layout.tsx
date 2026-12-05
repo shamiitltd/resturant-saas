@@ -8,6 +8,11 @@ import { fetchWithAuth } from '@/lib/api';
 import { BistroLogo } from '@/components/BistroLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 import {
+  fetchTenantThemeById,
+  getTenantThemeStyleVars,
+  isDarkThemePreset,
+} from '@/lib/tenant-theme';
+import {
   Home,
   BarChart2,
   UtensilsCrossed,
@@ -26,7 +31,7 @@ import {
   ChevronRight,
   Calendar,
 } from 'lucide-react';
-import type { AuthMeResponseDto } from '@restaurant-saas/contracts';
+import type { AuthMeResponseDto, ThemePresetCode } from '@restaurant-saas/contracts';
 
 const OWNER_NAV_ITEMS = [
   { href: '/owner/dashboard', label: 'Overview', icon: Home },
@@ -35,6 +40,8 @@ const OWNER_NAV_ITEMS = [
   { href: '/owner/tables', label: 'Tables & QR', icon: Layers },
   { href: '/owner/reservations', label: 'Reservations', icon: Calendar },
   { href: '/owner/offers', label: 'Offers & Promotions', icon: Tag },
+  { href: '/owner/content', label: 'Storefront', icon: BookOpen },
+  { href: '/owner/integrations', label: 'Food Delivery', icon: GitFork },
   { href: '/owner/staff', label: 'Staff & Roles', icon: Users2 },
   { href: '/owner/settings', label: 'Settings', icon: Settings },
 ];
@@ -52,6 +59,9 @@ export default function OwnerLayout({
   const [outletName, setOutletName] = useState('Primary Outlet');
   const [userName, setUserName] = useState('Owner');
   const [userInitial, setUserInitial] = useState('O');
+  const [tenantId, setTenantId] = useState<string>('');
+  const [themePreset, setThemePreset] = useState<ThemePresetCode>('WARM_LINEN');
+  const [accentColor, setAccentColor] = useState<string>('#C84B1F');
 
   useEffect(() => {
     async function loadProfile() {
@@ -63,15 +73,25 @@ export default function OwnerLayout({
         }
 
         const profile = await fetchWithAuth<AuthMeResponseDto>('/v1/auth/me');
-        if (!profile.isPlatformAdmin && profile.memberships.length === 0) {
+        if (profile.isPlatformAdmin) {
+          router.replace('/access-denied');
+          return;
+        }
+        if (profile.memberships.length === 0) {
           router.replace('/register');
           return;
         }
         if (profile.memberships.length > 0) {
           const m = profile.memberships[0];
+          setTenantId(m.tenantId);
           setRestaurantName(m.tenantName || 'Restaurant');
           if (m.locations.length > 0) {
             setOutletName(m.locations[0].name);
+          }
+          const themeRes = await fetchTenantThemeById(m.tenantId);
+          if (themeRes) {
+            setThemePreset(themeRes.themePreset);
+            setAccentColor(themeRes.accentColor);
           }
         }
         const name = profile.user.fullName || session.user.user_metadata?.full_name || 'Owner';
@@ -85,6 +105,19 @@ export default function OwnerLayout({
     }
     loadProfile();
   }, [router]);
+
+  useEffect(() => {
+    const onThemeUpdated = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail) return;
+      if (!tenantId || !detail.tenantId || detail.tenantId === tenantId) {
+        setThemePreset(detail.themePreset);
+        setAccentColor(detail.accentColor);
+      }
+    };
+    window.addEventListener('tenant-theme-updated', onThemeUpdated);
+    return () => window.removeEventListener('tenant-theme-updated', onThemeUpdated);
+  }, [tenantId]);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -100,7 +133,13 @@ export default function OwnerLayout({
   }
 
   return (
-    <div className="flex min-h-screen w-full bg-[#F7F6F2] text-[#161513]" suppressHydrationWarning>
+    <div
+      data-tenant-themed="true"
+      data-theme-mode={isDarkThemePreset(themePreset) ? 'dark' : 'light'}
+      className="flex min-h-screen w-full transition-colors"
+      style={getTenantThemeStyleVars(themePreset, accentColor)}
+      suppressHydrationWarning
+    >
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 z-40 bg-[#161513]/45 lg:hidden"
@@ -112,7 +151,12 @@ export default function OwnerLayout({
       {/* Left Navigation Rail */}
       <aside
         suppressHydrationWarning
-        className={`fixed inset-y-0 left-0 z-50 w-60 shrink-0 bg-[#EFECE6] border-r border-[#E5E1D8] text-[#524F49] flex flex-col justify-between p-3.5 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        style={{
+          backgroundColor: 'var(--brand-raised, #EFECE6)',
+          borderColor: 'var(--brand-border, #E5E1D8)',
+          color: 'var(--brand-text-secondary, #524F49)',
+        }}
+        className={`fixed inset-y-0 left-0 z-50 w-60 shrink-0 border-r flex flex-col justify-between p-3.5 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -152,7 +196,12 @@ export default function OwnerLayout({
                     }`}
                   >
                     <Icon
-                      className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#C84B1F]' : 'text-[#7A756D]'}`}
+                      className="h-4 w-4 shrink-0"
+                      style={{
+                        color: isActive
+                          ? 'var(--brand-accent, #C84B1F)'
+                          : 'var(--brand-text-muted, #7A756D)',
+                      }}
                       strokeWidth={1.75}
                     />
                     <span>{item.label}</span>

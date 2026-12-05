@@ -21,6 +21,8 @@ import type {
   MenuCategoryDto,
   MenuItemDto,
   ModifierGroupDto,
+  MenuItemVariantDto,
+  MenuItemMealComponentDto,
 } from '@restaurant-saas/contracts';
 import crypto from 'node:crypto';
 
@@ -193,14 +195,75 @@ export class CustomerService {
       is_available: boolean;
       is_vegetarian: boolean;
       preparation_time_minutes: number;
+      item_type: string | null;
+      food_type: string | null;
+      spice_applicable: boolean | null;
+      spice_level: string | null;
+      custom_spice_label: string | null;
+      available_days: string[] | null;
+      availability_note: string | null;
     }>(
       `SELECT id, category_id, name, description, base_price_minor, currency, image_url,
-              is_available, is_vegetarian, preparation_time_minutes
+              is_available, is_vegetarian, preparation_time_minutes,
+              item_type, food_type, spice_applicable, spice_level, custom_spice_label,
+              available_days, availability_note
        FROM menu_items
        WHERE tenant_id = $1 AND is_available = true
        ORDER BY display_order ASC, name ASC`,
       [tenant.id]
     );
+
+    const itemIds = itemsRes.rows.map((i) => i.id);
+    const variantsMap = new Map<string, MenuItemVariantDto[]>();
+    const componentsMap = new Map<string, MenuItemMealComponentDto[]>();
+
+    if (itemIds.length > 0) {
+      const [variantsRes, componentsRes] = await Promise.all([
+        this.db.query<any>(
+          `SELECT * FROM menu_item_variants
+           WHERE tenant_id = $1 AND item_id = ANY($2::uuid[]) AND is_available = true
+           ORDER BY display_order ASC, created_at ASC`,
+          [tenant.id, itemIds]
+        ),
+        this.db.query<any>(
+          `SELECT * FROM menu_item_meal_components
+           WHERE tenant_id = $1 AND item_id = ANY($2::uuid[]) AND is_available = true
+           ORDER BY display_order ASC, created_at ASC`,
+          [tenant.id, itemIds]
+        ),
+      ]);
+
+      for (const v of variantsRes.rows) {
+        const list = variantsMap.get(v.item_id) || [];
+        list.push({
+          id: v.id,
+          label: v.label,
+          quantityValue: v.quantity_value !== null ? Number(v.quantity_value) : null,
+          unit: v.unit || null,
+          priceMinor: v.price_minor,
+          isDefault: v.is_default,
+          isAvailable: v.is_available,
+          displayOrder: v.display_order,
+        });
+        variantsMap.set(v.item_id, list);
+      }
+
+      for (const c of componentsRes.rows) {
+        const list = componentsMap.get(c.item_id) || [];
+        list.push({
+          id: c.id,
+          componentName: c.component_name,
+          quantityLabel: c.quantity_label,
+          isOptional: c.is_optional,
+          allowCustomerChoice: c.allow_customer_choice,
+          choiceOptions: Array.isArray(c.choice_options) ? c.choice_options : [],
+          extraPriceMinor: c.extra_price_minor,
+          isAvailable: c.is_available,
+          displayOrder: c.display_order,
+        });
+        componentsMap.set(c.item_id, list);
+      }
+    }
 
     // Modifiers
     const modsRes = await this.db.query<{
@@ -271,6 +334,17 @@ export class CustomerService {
           isAvailable: item.is_available,
           isVegetarian: item.is_vegetarian,
           prepTimeMinutes: item.preparation_time_minutes,
+          itemType: (item.item_type as any) || 'REGULAR_FOOD',
+          foodType: (item.food_type as any) || (item.is_vegetarian ? 'VEG' : 'NON_VEG'),
+          spiceApplicable: Boolean(item.spice_applicable),
+          spiceLevel: (item.spice_level as any) || null,
+          customSpiceLabel: item.custom_spice_label || null,
+          availableDays: Array.isArray(item.available_days)
+            ? item.available_days
+            : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+          availabilityNote: item.availability_note || null,
+          variants: variantsMap.get(item.id) || [],
+          mealComponents: componentsMap.get(item.id) || [],
           modifierGroups: itemModifiersMap.get(item.id) || [],
         }));
 
@@ -412,6 +486,61 @@ export class CustomerService {
       let itemUnitPriceMinor = dbItem.base_price_minor;
       const selectedModsList: Array<{ id: string; name: string; priceMinor: number }> = [];
       const validatedModIds = new Set<string>();
+
+      // Resolve serving size variant price if variantId is provided
+      if (submittedItem.variantId) {
+        const varRes = await this.db.query<{
+          id: string;
+          label: string;
+          price_minor: number;
+          is_available: boolean;
+        }>(
+          `SELECT id, label, price_minor, is_available
+           FROM menu_item_variants
+           WHERE id = $1 AND item_id = $2 AND tenant_id = $3`,
+          [submittedItem.variantId, dbItem.id, session.tenant_id]
+        );
+        if (varRes.rows.length === 0) {
+          throw new BadRequestException(`Invalid serving size selected for '${dbItem.name}'`);
+        }
+        const variant = varRes.rows[0];
+        if (!variant.is_available) {
+          throw new BadRequestException(`Serving size '${variant.label}' is currently unavailable`);
+        }
+        itemUnitPriceMinor = variant.price_minor;
+        selectedModsList.push({
+          id: variant.id,
+          name: `Size: ${variant.label}`,
+          priceMinor: 0,
+        });
+      }
+
+      // Resolve optional/extra meal components if selectedMealComponentIds is provided
+      if (submittedItem.selectedMealComponentIds && submittedItem.selectedMealComponentIds.length > 0) {
+        const compRes = await this.db.query<{
+          id: string;
+          component_name: string;
+          quantity_label: string;
+          extra_price_minor: number;
+          is_available: boolean;
+        }>(
+          `SELECT id, component_name, quantity_label, extra_price_minor, is_available
+           FROM menu_item_meal_components
+           WHERE item_id = $1 AND tenant_id = $2 AND id = ANY($3::uuid[])`,
+          [dbItem.id, session.tenant_id, submittedItem.selectedMealComponentIds]
+        );
+        for (const comp of compRes.rows) {
+          if (!comp.is_available) {
+            throw new BadRequestException(`Meal option '${comp.component_name}' is unavailable`);
+          }
+          itemUnitPriceMinor += comp.extra_price_minor;
+          selectedModsList.push({
+            id: comp.id,
+            name: `+ ${comp.quantity_label} ${comp.component_name}`,
+            priceMinor: comp.extra_price_minor,
+          });
+        }
+      }
 
       // SEC-VAL-01: Enforce group cardinality and requirements
       for (const group of itemGroupsRes.rows) {

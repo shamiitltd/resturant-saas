@@ -23,10 +23,6 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException('Tenant authorization context missing');
     }
 
-    if (tenantContext.actorType === 'PLATFORM_ADMIN') {
-      return true;
-    }
-
     const hasRole = requiredRoles.some((role) =>
       tenantContext.roleCodes.includes(role)
     );

@@ -99,29 +99,8 @@ export async function resolveTenantContextFromRequest(
     permissions: string[];
   }>(query, params);
 
-  // If a specific tenant was requested but the user is not a direct member of it, check if platform admin
+  // Super Admin cannot impersonate or access any other tenant's context
   if (requestedTenantId && membershipRes.rows.length === 0) {
-    const adminCheck = await db.query<{ id: string }>(
-      `SELECT r.id FROM membership_roles mr
-       JOIN tenant_memberships tm ON tm.id = mr.membership_id
-       JOIN roles r ON r.id = mr.role_id
-       WHERE tm.user_id = $1 AND r.code = 'PLATFORM_ADMIN' AND tm.status = 'ACTIVE'`,
-      [userId]
-    );
-    if (adminCheck.rows.length > 0) {
-      const adminCtx: TenantContextDto = {
-        tenantId: requestedTenantId,
-        locationId: requestedLocationId || null,
-        actorType: 'PLATFORM_ADMIN',
-        actorId: userId,
-        membershipId: null,
-        roleCodes: ['PLATFORM_ADMIN'],
-        permissions: ['platform.manage_tenants'],
-        requestId: (req.headers['x-request-id'] as string) || crypto.randomUUID(),
-      };
-      contextCache.set(cacheKey, { context: adminCtx, expiresAt: Date.now() + CACHE_TTL_MS });
-      return adminCtx;
-    }
     throw new ForbiddenException(`Cross-tenant access denied: You are not an active member of tenant ${requestedTenantId}`);
   }
 
@@ -138,7 +117,7 @@ export async function resolveTenantContextFromRequest(
          WHERE membership_id = $1 AND location_id = $2`,
         [activeMembership.membership_id, requestedLocationId]
       );
-      if (locCheck.rows.length === 0 && !isPlatformAdmin) {
+      if (locCheck.rows.length === 0) {
         throw new ForbiddenException(`Location access denied: You do not have permissions for location ${requestedLocationId}`);
       }
       resolvedLocationId = requestedLocationId;

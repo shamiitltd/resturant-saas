@@ -388,6 +388,62 @@ export class AuthService {
   }
 
   /**
+   * Development helper: Create and auto-confirm a Supabase user via Admin API
+   * when Supabase client signUp fails due to SMTP / confirmation email rate limits.
+   */
+  async devSignupUser(
+    email: string,
+    password: string,
+    fullName?: string,
+    phone?: string
+  ) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new BadRequestException('Dev signup fallback is disabled in production');
+    }
+    if (!email || !password) {
+      throw new BadRequestException('Email and password are required');
+    }
+    const cleanEmail = email.trim().toLowerCase();
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceKey) {
+      throw new BadRequestException('Supabase admin credentials missing from environment');
+    }
+
+    const res = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: cleanEmail,
+        password,
+        email_confirm: true,
+        user_metadata: {
+          full_name: fullName?.trim() || undefined,
+          phone: phone?.trim() || undefined,
+        },
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new BadRequestException(
+        data.msg || data.message || data.error_description || 'Failed to create user via admin API'
+      );
+    }
+
+    return {
+      created: true,
+      userId: data.id,
+      email: cleanEmail,
+    };
+  }
+
+  /**
    * Development helper: Generate a password recovery action link via Supabase Admin
    */
   async devGenerateRecoveryLink(email: string, redirectTo?: string) {

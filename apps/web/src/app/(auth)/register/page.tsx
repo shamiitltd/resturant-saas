@@ -290,10 +290,35 @@ export default function RegisterOwnerPage() {
           });
 
           if (authError) {
-            throw new Error(authError.message);
+            const msg = authError.message.toLowerCase();
+            if (
+              msg.includes('confirmation') ||
+              msg.includes('sending') ||
+              msg.includes('rate limit')
+            ) {
+              await publicFetch('/v1/auth/dev-signup', {
+                method: 'POST',
+                body: JSON.stringify({
+                  email: cleanEmail,
+                  password,
+                  fullName: fullName.trim(),
+                  phone: formattedPhone,
+                }),
+              });
+              const fallbackSignIn = await supabase.auth.signInWithPassword({
+                email: cleanEmail,
+                password,
+              });
+              if (fallbackSignIn.error || !fallbackSignIn.data?.session) {
+                throw new Error(fallbackSignIn.error?.message || 'Failed to sign in after signup');
+              }
+              session = fallbackSignIn.data.session;
+            } else {
+              throw new Error(authError.message);
+            }
+          } else {
+            session = authData.session;
           }
-
-          session = authData.session;
 
           // If no session returned (Supabase email confirmation enabled), try dev-confirm & sign in
           if (!session) {

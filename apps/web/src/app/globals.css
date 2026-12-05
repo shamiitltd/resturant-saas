@@ -176,3 +176,96 @@ html::-webkit-scrollbar-thumb:hover {
   -ms-overflow-style: none !important; /* IE and Edge */
   scrollbar-width: none !important; /* Firefox */
 }
+
+/* ==============================================================================
+   TENANT THEME OVERRIDES (Applied across Owner, Staff, and Customer shells)
+   ============================================================================== */
+[data-tenant-themed="true"] .bg-\[\#C84B1F\],
+[data-tenant-themed="true"] .bg-orange-600,
+[data-tenant-themed="true"] .bg-orange-500 {
+  background-color: var(--brand-accent, #C84B1F) !important;
+}
+
+[data-tenant-themed="true"] .hover\:bg-\[\#B03F17\]:hover,
+[data-tenant-themed="true"] .hover\:bg-\[\#AC3D16\]:hover,
+[data-tenant-themed="true"] .hover\:bg-orange-700:hover,
+[data-tenant-themed="true"] .hover\:bg-orange-600:hover {
+  background-color: var(--brand-accent, #C84B1F) !important;
+  filter: brightness(0.92);
+}
+
+[data-tenant-themed="true"] .text-\[\#C84B1F\],
+[data-tenant-themed="true"] .text-orange-600,
+[data-tenant-themed="true"] .text-orange-700 {
+  color: var(--brand-accent, #C84B1F) !important;
+}
+
+[data-tenant-themed="true"] .border-\[\#C84B1F\],
+[data-tenant-themed="true"] .border-orange-500,
+[data-tenant-themed="true"] .border-orange-400,
+[data-tenant-themed="true"] .focus\:border-\[\#C84B1F\]:focus,
+[data-tenant-themed="true"] .focus\:border-orange-500:focus {
+  border-color: var(--brand-accent, #C84B1F) !important;
+}
+
+[data-tenant-themed="true"] svg [stroke="#C84B1F"],
+[data-tenant-themed="true"] svg [stroke="#FD5001"],
+[data-tenant-themed="true"] svg [stroke="#EF5301"] {
+  stroke: var(--brand-accent, #C84B1F) !important;
+}
+
+[data-tenant-themed="true"] svg [fill="#C84B1F"],
+[data-tenant-themed="true"] svg [fill="#FD5001"],
+[data-tenant-themed="true"] svg [fill="#EF5301"] {
+  fill: var(--brand-accent, #C84B1F) !important;
+}
+
+[data-tenant-themed="true"][data-theme-mode="dark"] svg [stroke="#E5E1D8"] {
+  stroke: var(--brand-border, #2E2B27) !important;
+}
+
+[data-tenant-themed="true"][data-theme-mode="dark"] svg [stroke="#FFFFFF"] {
+  stroke: var(--brand-card, #1C1A18) !important;
+}
+
+/* Surface & text ramp adaptation for dark/custom themes (e.g. Midnight Bistro) */
+[data-tenant-themed="true"][data-theme-mode="dark"] .bg-white,
+[data-tenant-themed="true"][data-theme-mode="dark"] .bg-white\/80 {
+  background-color: var(--brand-card, #1C1A18) !important;
+}
+
+[data-tenant-themed="true"][data-theme-mode="dark"] .bg-\[\#F7F6F2\],
+[data-tenant-themed="true"][data-theme-mode="dark"] .bg-slate-50,
+[data-tenant-themed="true"][data-theme-mode="dark"] .bg-slate-50\/50,
+[data-tenant-themed="true"][data-theme-mode="dark"] .bg-slate-50\/90 {
+  background-color: var(--brand-bg, #12110F) !important;
+}
+
+[data-tenant-themed="true"][data-theme-mode="dark"] .bg-\[\#EFECE6\],
+[data-tenant-themed="true"][data-theme-mode="dark"] .bg-slate-100 {
+  background-color: var(--brand-raised, #262421) !important;
+}
+
+[data-tenant-themed="true"][data-theme-mode="dark"] .border-\[\#E5E1D8\],
+[data-tenant-themed="true"][data-theme-mode="dark"] .border-slate-200,
+[data-tenant-themed="true"][data-theme-mode="dark"] .border-orange-100 {
+  border-color: var(--brand-border, #2E2B27) !important;
+}
+
+[data-tenant-themed="true"][data-theme-mode="dark"] .text-\[\#161513\],
+[data-tenant-themed="true"][data-theme-mode="dark"] .text-slate-900,
+[data-tenant-themed="true"][data-theme-mode="dark"] .text-slate-800 {
+  color: var(--brand-text, #EFE9DE) !important;
+}
+
+[data-tenant-themed="true"][data-theme-mode="dark"] .text-\[\#524F49\],
+[data-tenant-themed="true"][data-theme-mode="dark"] .text-slate-700,
+[data-tenant-themed="true"][data-theme-mode="dark"] .text-slate-600 {
+  color: var(--brand-text-secondary, #B8B0A4) !important;
+}
+
+[data-tenant-themed="true"][data-theme-mode="dark"] .text-\[\#7A756D\],
+[data-tenant-themed="true"][data-theme-mode="dark"] .text-slate-500,
+[data-tenant-themed="true"][data-theme-mode="dark"] .text-slate-400 {
+  color: var(--brand-text-muted, #8A847A) !important;
+}

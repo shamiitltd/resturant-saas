@@ -45,9 +45,11 @@ import {
 import { fetchWithAuth } from '@/lib/api';
 import { CustomSelect } from '@/components/CustomSelect';
 import { StatTile, SegmentedTabs } from '@/components/ui';
+import { MenuItemEditorModal } from '@/components/MenuItemEditorModal';
 import type {
   MenuCategoryDto,
   MenuItemDto,
+  CreateMenuItemDto,
   ModifierGroupDto,
   MenuItemModifierDto,
 } from '@restaurant-saas/contracts';
@@ -234,6 +236,11 @@ export default function OwnerMenuPage() {
   const [isSyncingAll, setIsSyncingAll] = useState(false);
   const [lastGlobalSyncTime, setLastGlobalSyncTime] = useState('Just now');
 
+  // Rich Menu Item Editor Modal State
+  const [rawItems, setRawItems] = useState<MenuItemDto[]>([]);
+  const [richEditorOpen, setRichEditorOpen] = useState(false);
+  const [editingRichItem, setEditingRichItem] = useState<MenuItemDto | null>(null);
+
   // Notification Toast
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
 
@@ -265,6 +272,7 @@ export default function OwnerMenuPage() {
         }
 
         if (itemsRes.status === 'fulfilled' && Array.isArray(itemsRes.value)) {
+          setRawItems(itemsRes.value);
           loadedItems = itemsRes.value.map((item, idx) => ({
             id: item.id,
             categoryId: item.categoryId,
@@ -1014,7 +1022,10 @@ export default function OwnerMenuPage() {
           </button>
           <button
             type="button"
-            onClick={handleStartCreate}
+            onClick={() => {
+              setEditingRichItem(null);
+              setRichEditorOpen(true);
+            }}
             suppressHydrationWarning
             className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl bg-[#C84B1F] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#e04500] transition"
           >
@@ -1336,7 +1347,12 @@ export default function OwnerMenuPage() {
                             <div className="flex items-center justify-end gap-1">
                               <button
                                 type="button"
-                                onClick={() => populateForm(item)}
+                                onClick={() => {
+                                  populateForm(item);
+                                  const found = rawItems.find((ri) => ri.id === item.id) || null;
+                                  setEditingRichItem(found);
+                                  setRichEditorOpen(true);
+                                }}
                                 title="Edit item"
                                 className="p-1 text-slate-400 hover:text-slate-800 transition"
                               >
@@ -2760,6 +2776,57 @@ export default function OwnerMenuPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {richEditorOpen && (
+        <MenuItemEditorModal
+          categories={categories}
+          initialItem={editingRichItem}
+          defaultCategoryId={selectedCategoryId !== 'all' ? selectedCategoryId : categories[0]?.id}
+          onClose={() => {
+            setRichEditorOpen(false);
+            setEditingRichItem(null);
+          }}
+          onSave={async (payload: CreateMenuItemDto, editId?: string) => {
+            if (editId) {
+              await fetchWithAuth<MenuItemDto>(`/v1/owner/menu/items/${editId}`, {
+                method: 'PATCH',
+                body: JSON.stringify(payload),
+              });
+              showNotification(`Updated ${payload.name}`);
+            } else {
+              await fetchWithAuth<MenuItemDto>('/v1/owner/menu/items', {
+                method: 'POST',
+                body: JSON.stringify(payload),
+              });
+              showNotification(`Created ${payload.name}`);
+            }
+            const refreshed = await fetchWithAuth<MenuItemDto[]>('/v1/owner/menu/items');
+            if (Array.isArray(refreshed)) {
+              setRawItems(refreshed);
+              const mapped: LocalItem[] = refreshed.map((item, idx) => ({
+                id: item.id,
+                categoryId: item.categoryId,
+                categoryName: item.categoryName || 'General',
+                name: item.name,
+                sku: `${item.isVegetarian ? 'VEG' : 'NVEG'}-00${idx + 1}`,
+                description: item.description || '',
+                basePriceMinor: item.basePriceMinor,
+                isVegetarian: item.isVegetarian,
+                isAvailable: item.isAvailable,
+                prepTimeMinutes: item.prepTimeMinutes || 15,
+                spiceLevel: 'Medium',
+                channels: { dineIn: true, takeaway: true, qr: true, zomato: true, swiggy: true },
+                outlets: [
+                  { name: 'Rohini (Main)', price: Math.round(item.basePriceMinor / 100), available: item.isAvailable },
+                  { name: 'Pitampura', price: Math.round(item.basePriceMinor / 100), available: item.isAvailable },
+                  { name: 'Netaji Subhash', price: Math.round(item.basePriceMinor / 100), available: item.isAvailable },
+                ],
+              }));
+              setItems(mapped);
+            }
+          }}
+        />
       )}
     </div>
   );

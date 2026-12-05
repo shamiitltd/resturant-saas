@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { X, Plus, Minus, Check } from 'lucide-react';
 import type { MenuItemDto, ModifierGroupDto, MenuItemModifierDto } from '@restaurant-saas/contracts';
-import type { CartModifier } from '@/lib/customer-cart';
+import type { CartModifier, CartAddOptions } from '@/lib/customer-cart';
 
 interface FoodDetailsModalProps {
   item: MenuItemDto;
@@ -12,18 +12,45 @@ interface FoodDetailsModalProps {
     item: MenuItemDto,
     quantity: number,
     selectedModifiers: CartModifier[],
-    notes?: string
+    notes?: string,
+    options?: CartAddOptions
   ) => void;
 }
 
+const SPICE_LABELS: Record<string, string> = {
+  NO_SPICE: 'No Spice',
+  MILD: 'Mild',
+  MEDIUM: 'Medium',
+  SPICY: 'Spicy',
+  EXTRA_SPICY: 'Extra Spicy',
+};
+
 export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDetailsModalProps) {
+  const availableVariants = useMemo(
+    () => (item.variants || []).filter((v) => v.isAvailable !== false),
+    [item.variants]
+  );
   const [quantity, setQuantity] = useState(1);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
+    availableVariants[0]?.id
+  );
+  const [selectedMealComponentIds, setSelectedMealComponentIds] = useState<string[]>(() =>
+    (item.mealComponents || [])
+      .filter((c) => !c.isOptional && c.id)
+      .map((c) => c.id as string)
+  );
   const [selectedModifiers, setSelectedModifiers] = useState<Record<string, string[]>>({});
   const [specialInstructions, setSpecialInstructions] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   // Initialize required single-select groups with their first available option
   React.useEffect(() => {
+    setSelectedVariantId(availableVariants[0]?.id);
+    setSelectedMealComponentIds(
+      (item.mealComponents || [])
+        .filter((c) => !c.isOptional && c.id)
+        .map((c) => c.id as string)
+    );
     const initialSelections: Record<string, string[]> = {};
     for (const group of item.modifierGroups || []) {
       if (group.isRequired && group.minSelection === 1 && group.maxSelection === 1 && group.modifiers.length > 0) {
@@ -31,7 +58,7 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
       }
     }
     setSelectedModifiers(initialSelections);
-  }, [item]);
+  }, [item, availableVariants]);
 
   // Handle modifier selection change
   const handleModifierToggle = (group: ModifierGroupDto, mod: MenuItemModifierDto) => {
@@ -65,8 +92,19 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
     }
   };
 
-  // Calculate live item price including selected modifiers
-  const { totalUnitMinor, selectedModsList } = useMemo(() => {
+  const selectedVariant = useMemo(
+    () => availableVariants.find((v) => v.id === selectedVariantId) ?? availableVariants[0],
+    [availableVariants, selectedVariantId]
+  );
+
+  const toggleOptionalMealComponent = (compId: string) => {
+    setSelectedMealComponentIds((prev) =>
+      prev.includes(compId) ? prev.filter((id) => id !== compId) : [...prev, compId]
+    );
+  };
+
+  // Calculate live item price including variant, meal component extras, and modifiers
+  const { totalUnitMinor, selectedModsList, effectiveBasePriceMinor, mealExtraPriceMinor, mealComponentNames } = useMemo(() => {
     let modsSum = 0;
     const modsList: CartModifier[] = [];
 
@@ -85,13 +123,33 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
       }
     }
 
+    const base = selectedVariant ? selectedVariant.priceMinor : item.basePriceMinor;
+    let mealExtra = 0;
+    const compNames: string[] = [];
+    for (const comp of item.mealComponents || []) {
+      if (comp.id && selectedMealComponentIds.includes(comp.id)) {
+        if (comp.isOptional && comp.extraPriceMinor > 0) {
+          mealExtra += comp.extraPriceMinor;
+        }
+        compNames.push(comp.quantityLabel ? `${comp.quantityLabel} ${comp.componentName}` : comp.componentName);
+      }
+    }
+
     return {
-      totalUnitMinor: item.basePriceMinor + modsSum,
+      totalUnitMinor: base + mealExtra + modsSum,
       selectedModsList: modsList,
+      effectiveBasePriceMinor: base,
+      mealExtraPriceMinor: mealExtra,
+      mealComponentNames: compNames,
     };
-  }, [item, selectedModifiers]);
+  }, [item, selectedModifiers, selectedVariant, selectedMealComponentIds]);
 
   const handleSubmit = () => {
+    if (availableVariants.length > 0 && !selectedVariant) {
+      setValidationError('Please select a serving size.');
+      return;
+    }
+
     // Validate required groups
     for (const group of item.modifierGroups || []) {
       const count = (selectedModifiers[group.id] || []).length;
@@ -101,12 +159,32 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
       }
     }
 
-    onAddToCart(item, quantity, selectedModsList, specialInstructions.trim() || undefined);
+    const addOptions: CartAddOptions | undefined =
+      selectedVariant || selectedMealComponentIds.length > 0
+        ? {
+            variantId: selectedVariant?.id,
+            variantLabel: selectedVariant?.label,
+            variantPriceMinor: selectedVariant?.priceMinor,
+            selectedMealComponentIds: selectedMealComponentIds.length > 0 ? selectedMealComponentIds : undefined,
+            mealComponentNames: mealComponentNames.length > 0 ? mealComponentNames : undefined,
+            mealExtraPriceMinor: mealExtraPriceMinor > 0 ? mealExtraPriceMinor : undefined,
+          }
+        : undefined;
+
+    onAddToCart(item, quantity, selectedModsList, specialInstructions.trim() || undefined, addOptions);
     onClose();
   };
 
-  const formattedBasePrice = (item.basePriceMinor / 100).toFixed(2);
+  const formattedBasePrice = (effectiveBasePriceMinor / 100).toFixed(2);
   const formattedTotalPrice = ((totalUnitMinor * quantity) / 100).toFixed(2);
+
+  const spiceText = item.spiceApplicable
+    ? item.spiceLevel === 'CUSTOM'
+      ? item.customSpiceLabel || 'Custom Spice'
+      : item.spiceLevel
+        ? SPICE_LABELS[item.spiceLevel] || item.spiceLevel
+        : null
+    : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
@@ -142,11 +220,18 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
           {/* Item details */}
           <div>
-            <div className="flex items-baseline justify-between">
+            <div className="flex items-baseline justify-between gap-2">
               <span className="font-semibold tabular-nums text-slate-900 text-xl">₹{formattedBasePrice}</span>
-              {item.prepTimeMinutes && (
-                <span className="text-xs text-slate-500 font-medium">⏱ ~{item.prepTimeMinutes} mins</span>
-              )}
+              <div className="flex items-center gap-2">
+                {spiceText && (
+                  <span className="rounded-md border border-[#E5E1D8] bg-[#FAF8F4] px-2 py-0.5 text-[11px] font-medium text-[#6B655D]">
+                    Spice: {spiceText}
+                  </span>
+                )}
+                {item.prepTimeMinutes && (
+                  <span className="text-xs text-slate-500 font-medium">⏱ ~{item.prepTimeMinutes} mins</span>
+                )}
+              </div>
             </div>
             {item.description && (
               <p className="mt-2 text-sm text-slate-600 leading-relaxed">{item.description}</p>
@@ -156,6 +241,121 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
           {validationError && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
               {validationError}
+            </div>
+          )}
+
+          {/* Serving Sizes / Variants */}
+          {availableVariants.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h4 className="font-bold text-slate-900 text-sm">Serving Size</h4>
+                  <p className="text-xs text-slate-500">Select 1 (Required)</p>
+                </div>
+                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+                  REQUIRED
+                </span>
+              </div>
+              <div className="space-y-2">
+                {availableVariants.map((variant) => {
+                  const isSelected = selectedVariant?.id === variant.id;
+                  return (
+                    <button
+                      key={variant.id || variant.label}
+                      type="button"
+                      onClick={() => {
+                        setValidationError(null);
+                        setSelectedVariantId(variant.id);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-lg border p-3 text-left transition ${
+                        isSelected
+                          ? 'border-orange-500 bg-orange-50/50 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`flex h-4 w-4 items-center justify-center rounded-full border transition ${
+                            isSelected
+                              ? 'border-orange-600 bg-orange-600 text-white'
+                              : 'border-slate-300 bg-white'
+                          }`}
+                        >
+                          {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                        </div>
+                        <span className={`text-sm ${isSelected ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
+                          {variant.label}
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold tabular-nums text-slate-900">
+                        ₹{(variant.priceMinor / 100).toFixed(2)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Meal / Thali Included Components */}
+          {item.mealComponents && item.mealComponents.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+              <div className="mb-3">
+                <h4 className="font-bold text-slate-900 text-sm">What&apos;s Included</h4>
+                <p className="text-xs text-slate-500">Included items and optional extras for this meal</p>
+              </div>
+              <div className="space-y-2">
+                {item.mealComponents.map((comp) => {
+                  const compId = comp.id || comp.componentName;
+                  const isSelected = comp.id ? selectedMealComponentIds.includes(comp.id) : !comp.isOptional;
+                  if (!comp.isOptional) {
+                    return (
+                      <div
+                        key={compId}
+                        className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2.5"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          <span className="text-sm text-slate-800 font-medium">
+                            {comp.quantityLabel ? `${comp.quantityLabel} ` : ''}{comp.componentName}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-medium text-slate-500">Included</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <button
+                      key={compId}
+                      type="button"
+                      onClick={() => comp.id && toggleOptionalMealComponent(comp.id)}
+                      className={`flex w-full items-center justify-between rounded-lg border p-3 text-left transition ${
+                        isSelected
+                          ? 'border-orange-500 bg-orange-50/50 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`flex h-4 w-4 items-center justify-center rounded-sm border transition ${
+                            isSelected
+                              ? 'border-orange-600 bg-orange-600 text-white'
+                              : 'border-slate-300 bg-white'
+                          }`}
+                        >
+                          {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                        </div>
+                        <span className={`text-sm ${isSelected ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
+                          {comp.quantityLabel ? `${comp.quantityLabel} ` : ''}{comp.componentName}
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold tabular-nums text-slate-900">
+                        {comp.extraPriceMinor > 0 ? `+₹${(comp.extraPriceMinor / 100).toFixed(2)}` : 'Optional'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 

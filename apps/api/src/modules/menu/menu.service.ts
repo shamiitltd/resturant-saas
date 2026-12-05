@@ -11,6 +11,9 @@ import type {
   CreateModifierOptionDto,
   ModifierGroupDto,
   MenuItemModifierDto,
+  MenuItemVariantDto,
+  MenuItemMealComponentDto,
+  MenuItemAddonInputDto,
 } from '@restaurant-saas/contracts';
 
 @Injectable()
@@ -171,6 +174,232 @@ export class MenuService {
   // Menu Items Management (FR-OWN-01, FR-ORD-03)
   // ---------------------------------------------------------------------------
 
+  private async hydrateItemsDetails(
+    tenantId: string,
+    items: MenuItemDto[]
+  ): Promise<MenuItemDto[]> {
+    if (items.length === 0) return items;
+    const itemIds = items.map((i) => i.id);
+
+    const [variantsRes, componentsRes, modGroupsRes] = await Promise.all([
+      this.db.query<any>(
+        `SELECT * FROM menu_item_variants
+         WHERE tenant_id = $1 AND item_id = ANY($2::uuid[])
+         ORDER BY display_order ASC, created_at ASC`,
+        [tenantId, itemIds]
+      ),
+      this.db.query<any>(
+        `SELECT * FROM menu_item_meal_components
+         WHERE tenant_id = $1 AND item_id = ANY($2::uuid[])
+         ORDER BY display_order ASC, created_at ASC`,
+        [tenantId, itemIds]
+      ),
+      this.db.query<any>(
+        `SELECT img.item_id, mg.id AS group_id, mg.name AS group_name,
+                mg.min_selection, mg.max_selection, mg.is_required,
+                m.id AS mod_id, m.name AS mod_name, m.price_minor, m.is_available
+         FROM item_modifier_groups img
+         JOIN modifier_groups mg ON mg.id = img.group_id
+         LEFT JOIN item_modifiers m ON m.group_id = mg.id
+         WHERE mg.tenant_id = $1 AND img.item_id = ANY($2::uuid[])
+         ORDER BY mg.created_at ASC, m.display_order ASC`,
+        [tenantId, itemIds]
+      ),
+    ]);
+
+    const variantsByItem = new Map<string, MenuItemVariantDto[]>();
+    for (const v of variantsRes.rows) {
+      const list = variantsByItem.get(v.item_id) || [];
+      list.push({
+        id: v.id,
+        label: v.label,
+        quantityValue: v.quantity_value !== null ? Number(v.quantity_value) : null,
+        unit: v.unit || null,
+        priceMinor: v.price_minor,
+        isDefault: v.is_default,
+        isAvailable: v.is_available,
+        displayOrder: v.display_order,
+      });
+      variantsByItem.set(v.item_id, list);
+    }
+
+    const compsByItem = new Map<string, MenuItemMealComponentDto[]>();
+    for (const c of componentsRes.rows) {
+      const list = compsByItem.get(c.item_id) || [];
+      list.push({
+        id: c.id,
+        componentName: c.component_name,
+        quantityLabel: c.quantity_label,
+        isOptional: c.is_optional,
+        allowCustomerChoice: c.allow_customer_choice,
+        choiceOptions: Array.isArray(c.choice_options) ? c.choice_options : [],
+        extraPriceMinor: c.extra_price_minor,
+        isAvailable: c.is_available,
+        displayOrder: c.display_order,
+      });
+      compsByItem.set(c.item_id, list);
+    }
+
+    const groupsByItem = new Map<string, ModifierGroupDto[]>();
+    for (const r of modGroupsRes.rows) {
+      const groups = groupsByItem.get(r.item_id) || [];
+      let grp = groups.find((g) => g.id === r.group_id);
+      if (!grp) {
+        grp = {
+          id: r.group_id,
+          name: r.group_name,
+          minSelection: r.min_selection,
+          maxSelection: r.max_selection,
+          isRequired: r.is_required,
+          modifiers: [],
+        };
+        groups.push(grp);
+        groupsByItem.set(r.item_id, groups);
+      }
+      if (r.mod_id) {
+        grp.modifiers.push({
+          id: r.mod_id,
+          name: r.mod_name,
+          priceMinor: r.price_minor,
+          isAvailable: r.is_available,
+        });
+      }
+    }
+
+    return items.map((item) => ({
+      ...item,
+      variants: variantsByItem.get(item.id) || [],
+      mealComponents: compsByItem.get(item.id) || [],
+      modifierGroups: groupsByItem.get(item.id) || [],
+    }));
+  }
+
+  private async syncItemChildren(
+    tenantId: string,
+    itemId: string,
+    variants?: CreateMenuItemDto['variants'],
+    mealComponents?: CreateMenuItemDto['mealComponents'],
+    addons?: MenuItemAddonInputDto[]
+  ) {
+    if (variants !== undefined) {
+      const seenLabels = new Set<string>();
+      for (const v of variants) {
+        const lbl = v.label.trim().toLowerCase();
+        if (!lbl) throw new BadRequestException('Variant label cannot be empty');
+        if (seenLabels.has(lbl)) {
+          throw new BadRequestException(`Duplicate serving size variant: ${v.label}`);
+        }
+        if (v.priceMinor < 0) {
+          throw new BadRequestException(`Variant price must be >= 0 for ${v.label}`);
+        }
+        seenLabels.add(lbl);
+      }
+
+      await this.db.query(`DELETE FROM menu_item_variants WHERE item_id = $1 AND tenant_id = $2`, [
+        itemId,
+        tenantId,
+      ]);
+      for (let idx = 0; idx < variants.length; idx++) {
+        const v = variants[idx];
+        await this.db.query(
+          `INSERT INTO menu_item_variants
+             (tenant_id, item_id, label, quantity_value, unit, price_minor, is_default, is_available, display_order)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [
+            tenantId,
+            itemId,
+            v.label.trim(),
+            v.quantityValue ?? null,
+            v.unit?.trim() || null,
+            v.priceMinor,
+            v.isDefault ?? idx === 0,
+            v.isAvailable ?? true,
+            idx,
+          ]
+        );
+      }
+    }
+
+    if (mealComponents !== undefined) {
+      for (const c of mealComponents) {
+        if (!c.componentName.trim()) {
+          throw new BadRequestException('Meal component name cannot be empty');
+        }
+        if ((c.extraPriceMinor ?? 0) < 0) {
+          throw new BadRequestException('Meal component extra price must be >= 0');
+        }
+      }
+      await this.db.query(
+        `DELETE FROM menu_item_meal_components WHERE item_id = $1 AND tenant_id = $2`,
+        [itemId, tenantId]
+      );
+      for (let idx = 0; idx < mealComponents.length; idx++) {
+        const c = mealComponents[idx];
+        await this.db.query(
+          `INSERT INTO menu_item_meal_components
+             (tenant_id, item_id, component_name, quantity_label, is_optional, allow_customer_choice, choice_options, extra_price_minor, is_available, display_order)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10)`,
+          [
+            tenantId,
+            itemId,
+            c.componentName.trim(),
+            c.quantityLabel?.trim() || '1',
+            Boolean(c.isOptional),
+            Boolean(c.allowCustomerChoice),
+            JSON.stringify(c.choiceOptions || []),
+            c.extraPriceMinor ?? 0,
+            c.isAvailable ?? true,
+            idx,
+          ]
+        );
+      }
+    }
+
+    if (addons !== undefined) {
+      // Remove any existing item-specific "Add-ons" group links for this item
+      const existingAddons = await this.db.query<{ group_id: string }>(
+        `SELECT mg.id as group_id
+         FROM item_modifier_groups img
+         JOIN modifier_groups mg ON mg.id = img.group_id
+         WHERE img.item_id = $1 AND mg.tenant_id = $2 AND mg.name = 'Add-ons'`,
+        [itemId, tenantId]
+      );
+      for (const row of existingAddons.rows) {
+        await this.db.query(`DELETE FROM item_modifier_groups WHERE item_id = $1 AND group_id = $2`, [
+          itemId,
+          row.group_id,
+        ]);
+      }
+
+      const validAddons = addons.filter((a) => a.name && a.name.trim());
+      if (validAddons.length > 0) {
+        const grpRes = await this.db.query<{ id: string }>(
+          `INSERT INTO modifier_groups (tenant_id, name, min_selection, max_selection, is_required)
+           VALUES ($1, 'Add-ons', 0, $2, false)
+           RETURNING id`,
+          [tenantId, Math.max(10, validAddons.length)]
+        );
+        const groupId = grpRes.rows[0].id;
+        for (let idx = 0; idx < validAddons.length; idx++) {
+          const addon = validAddons[idx];
+          if (addon.priceMinor < 0) {
+            throw new BadRequestException(`Add-on price must be >= 0 for ${addon.name}`);
+          }
+          await this.db.query(
+            `INSERT INTO item_modifiers (group_id, name, price_minor, is_available, display_order)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [groupId, addon.name.trim(), addon.priceMinor, addon.isAvailable ?? true, idx]
+          );
+        }
+        await this.db.query(
+          `INSERT INTO item_modifier_groups (item_id, group_id)
+           VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+          [itemId, groupId]
+        );
+      }
+    }
+  }
+
   async listItems(tenantId: string, categoryId?: string): Promise<MenuItemDto[]> {
     let query = `
       SELECT 
@@ -185,7 +414,14 @@ export class MenuService {
         i.is_available,
         i.is_vegetarian,
         i.preparation_time_minutes,
-        i.display_order
+        i.display_order,
+        i.item_type,
+        i.food_type,
+        i.spice_applicable,
+        i.spice_level,
+        i.custom_spice_label,
+        i.available_days,
+        i.availability_note
       FROM menu_items i
       JOIN menu_categories c ON c.id = i.category_id
       WHERE i.tenant_id = $1
@@ -201,7 +437,7 @@ export class MenuService {
 
     const res = await this.db.query(query, params);
 
-    return res.rows.map((row: any) => ({
+    const baseItems: MenuItemDto[] = res.rows.map((row: any) => ({
       id: row.id,
       categoryId: row.category_id,
       categoryName: row.category_name,
@@ -213,7 +449,18 @@ export class MenuService {
       isAvailable: row.is_available,
       isVegetarian: row.is_vegetarian,
       prepTimeMinutes: row.preparation_time_minutes,
+      itemType: row.item_type || 'REGULAR_FOOD',
+      foodType: row.food_type || (row.is_vegetarian ? 'VEG' : 'NON_VEG'),
+      spiceApplicable: Boolean(row.spice_applicable),
+      spiceLevel: row.spice_level || null,
+      customSpiceLabel: row.custom_spice_label || null,
+      availableDays: Array.isArray(row.available_days)
+        ? row.available_days
+        : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+      availabilityNote: row.availability_note || null,
     }));
+
+    return this.hydrateItemsDetails(tenantId, baseItems);
   }
 
   async createItem(
@@ -221,7 +468,12 @@ export class MenuService {
     locationId: string | undefined,
     dto: CreateMenuItemDto
   ): Promise<MenuItemDto> {
-    if (dto.basePriceMinor < 0) {
+    const effectiveBasePrice =
+      dto.variants && dto.variants.length > 0 && (!dto.basePriceMinor || dto.basePriceMinor === 0)
+        ? Math.min(...dto.variants.map((v) => v.priceMinor))
+        : dto.basePriceMinor;
+
+    if (effectiveBasePrice < 0) {
       throw new BadRequestException('Price must be greater than or equal to 0');
     }
 
@@ -233,6 +485,9 @@ export class MenuService {
       throw new NotFoundException('Category not found');
     }
     const categoryName = catRes.rows[0].name;
+
+    const foodType = dto.foodType || (dto.isVegetarian ? 'VEG' : 'NON_VEG');
+    const isVeg = dto.isVegetarian ?? (foodType === 'VEG' || foodType === 'VEGAN');
 
     const res = await this.db.query(
       `INSERT INTO menu_items (
@@ -246,38 +501,64 @@ export class MenuService {
          is_available,
          is_vegetarian,
          preparation_time_minutes,
-         image_url
+         image_url,
+         item_type,
+         food_type,
+         spice_applicable,
+         spice_level,
+         custom_spice_label,
+         available_days,
+         availability_note
        )
-       VALUES ($1, $2, $3, $4, $5, $6, 'INR', $7, $8, $9, $10)
-       RETURNING id, category_id, name, description, base_price_minor, currency, is_available, is_vegetarian, preparation_time_minutes, image_url`,
+       VALUES ($1, $2, $3, $4, $5, $6, 'INR', $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17)
+       RETURNING *`,
       [
         tenantId,
         locationId || null,
         dto.categoryId,
         dto.name.trim(),
         dto.description || null,
-        dto.basePriceMinor,
+        effectiveBasePrice,
         dto.isAvailable ?? true,
-        dto.isVegetarian ?? false,
+        isVeg,
         dto.prepTimeMinutes ?? 15,
         dto.imageUrl || null,
+        dto.itemType || 'REGULAR_FOOD',
+        foodType,
+        Boolean(dto.spiceApplicable),
+        dto.spiceApplicable ? dto.spiceLevel || 'MEDIUM' : null,
+        dto.spiceApplicable && dto.spiceLevel === 'CUSTOM' ? dto.customSpiceLabel || null : null,
+        JSON.stringify(dto.availableDays || ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']),
+        dto.availabilityNote || null,
       ]
     );
 
     const row = res.rows[0];
-    return {
-      id: row.id,
-      categoryId: row.category_id,
-      categoryName,
-      name: row.name,
-      description: row.description || undefined,
-      basePriceMinor: row.base_price_minor,
-      currency: row.currency,
-      isAvailable: row.is_available,
-      isVegetarian: row.is_vegetarian,
-      prepTimeMinutes: row.preparation_time_minutes,
-      imageUrl: row.image_url || undefined,
-    };
+    await this.syncItemChildren(tenantId, row.id, dto.variants, dto.mealComponents, dto.addons);
+
+    const [hydrated] = await this.hydrateItemsDetails(tenantId, [
+      {
+        id: row.id,
+        categoryId: row.category_id,
+        categoryName,
+        name: row.name,
+        description: row.description || undefined,
+        basePriceMinor: row.base_price_minor,
+        currency: row.currency,
+        isAvailable: row.is_available,
+        isVegetarian: row.is_vegetarian,
+        prepTimeMinutes: row.preparation_time_minutes,
+        imageUrl: row.image_url || undefined,
+        itemType: row.item_type,
+        foodType: row.food_type,
+        spiceApplicable: row.spice_applicable,
+        spiceLevel: row.spice_level,
+        customSpiceLabel: row.custom_spice_label,
+        availableDays: row.available_days,
+        availabilityNote: row.availability_note,
+      },
+    ]);
+    return hydrated;
   }
 
   async updateItem(
@@ -337,8 +618,43 @@ export class MenuService {
       updates.push(`is_available = $${idx++}`);
       values.push(dto.isAvailable);
     }
+    if (dto.itemType !== undefined) {
+      updates.push(`item_type = $${idx++}`);
+      values.push(dto.itemType);
+    }
+    if (dto.foodType !== undefined) {
+      updates.push(`food_type = $${idx++}`);
+      values.push(dto.foodType);
+      if (dto.isVegetarian === undefined) {
+        updates.push(`is_vegetarian = $${idx++}`);
+        values.push(dto.foodType === 'VEG' || dto.foodType === 'VEGAN');
+      }
+    }
+    if (dto.spiceApplicable !== undefined) {
+      updates.push(`spice_applicable = $${idx++}`);
+      values.push(dto.spiceApplicable);
+    }
+    if (dto.spiceLevel !== undefined) {
+      updates.push(`spice_level = $${idx++}`);
+      values.push(dto.spiceLevel);
+    }
+    if (dto.customSpiceLabel !== undefined) {
+      updates.push(`custom_spice_label = $${idx++}`);
+      values.push(dto.customSpiceLabel);
+    }
+    if (dto.availableDays !== undefined) {
+      updates.push(`available_days = $${idx++}::jsonb`);
+      values.push(JSON.stringify(dto.availableDays));
+    }
+    if (dto.availabilityNote !== undefined) {
+      updates.push(`availability_note = $${idx++}`);
+      values.push(dto.availabilityNote);
+    }
 
-    if (updates.length === 0) {
+    const hasChildrenUpdates =
+      dto.variants !== undefined || dto.mealComponents !== undefined || dto.addons !== undefined;
+
+    if (updates.length === 0 && !hasChildrenUpdates) {
       throw new BadRequestException('No fields to update');
     }
 
@@ -348,30 +664,42 @@ export class MenuService {
       UPDATE menu_items
       SET ${updates.join(', ')}
       WHERE id = $1 AND tenant_id = $2
-      RETURNING id, category_id, name, description, base_price_minor, currency, is_available, is_vegetarian, preparation_time_minutes, image_url
+      RETURNING *
     `;
 
     const res = await this.db.query(query, values);
     const row = res.rows[0];
+
+    await this.syncItemChildren(tenantId, id, dto.variants, dto.mealComponents, dto.addons);
 
     const catRes = await this.db.query(
       `SELECT name FROM menu_categories WHERE id = $1`,
       [row.category_id]
     );
 
-    return {
-      id: row.id,
-      categoryId: row.category_id,
-      categoryName: catRes.rows[0]?.name || '',
-      name: row.name,
-      description: row.description || undefined,
-      basePriceMinor: row.base_price_minor,
-      currency: row.currency,
-      isAvailable: row.is_available,
-      isVegetarian: row.is_vegetarian,
-      prepTimeMinutes: row.preparation_time_minutes,
-      imageUrl: row.image_url || undefined,
-    };
+    const [hydrated] = await this.hydrateItemsDetails(tenantId, [
+      {
+        id: row.id,
+        categoryId: row.category_id,
+        categoryName: catRes.rows[0]?.name || '',
+        name: row.name,
+        description: row.description || undefined,
+        basePriceMinor: row.base_price_minor,
+        currency: row.currency,
+        isAvailable: row.is_available,
+        isVegetarian: row.is_vegetarian,
+        prepTimeMinutes: row.preparation_time_minutes,
+        imageUrl: row.image_url || undefined,
+        itemType: row.item_type,
+        foodType: row.food_type,
+        spiceApplicable: row.spice_applicable,
+        spiceLevel: row.spice_level,
+        customSpiceLabel: row.custom_spice_label,
+        availableDays: row.available_days,
+        availabilityNote: row.availability_note,
+      },
+    ]);
+    return hydrated;
   }
 
   async toggleAvailability(
