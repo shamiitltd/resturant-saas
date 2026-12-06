@@ -1,10 +1,18 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { publicFetch } from '@/lib/api';
 import { CustomerCartProvider, useCustomerCart } from '@/lib/customer-cart';
+import {
+  cacheTenantTheme,
+  getCachedTenantTheme,
+  getContrastTextColor,
+  hexToSoftTint,
+  normalizeAccentColor,
+  resolveStorefrontTheme,
+} from '@/components/storefront/theme';
 import {
   ArrowLeft,
   Trash2,
@@ -21,6 +29,7 @@ import {
 import type {
   CustomerOrderResponseDto,
   PublicOfferDto,
+  PublicSiteResponseDto,
   ValidateOfferResponseDto,
 } from '@restaurant-saas/contracts';
 
@@ -49,6 +58,31 @@ function CartCheckoutContent() {
   const [redirectingOrderId, setRedirectingOrderId] = useState<string | null>(null);
   const [connectingTable, setConnectingTable] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const cachedTheme = useMemo(() => getCachedTenantTheme(tenantSlug), [tenantSlug]);
+  const [siteTheme, setSiteTheme] = useState<{
+    themePreset: PublicSiteResponseDto['themePreset'];
+    accentColor: string;
+  } | null>(cachedTheme);
+
+  const theme = resolveStorefrontTheme(siteTheme?.themePreset);
+  const accentColor = normalizeAccentColor(siteTheme?.accentColor);
+  const accentTextColor = getContrastTextColor(accentColor);
+  const accentSoftBg = hexToSoftTint(accentColor, 0.1);
+
+  useEffect(() => {
+    if (!tenantSlug) return;
+    let cancelled = false;
+    publicFetch<PublicSiteResponseDto>(`/v1/public/site/${encodeURIComponent(tenantSlug)}`)
+      .then((res) => {
+        if (cancelled || !res) return;
+        setSiteTheme({ themePreset: res.themePreset, accentColor: res.accentColor });
+        cacheTenantTheme(tenantSlug, res.themePreset, res.accentColor);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [tenantSlug]);
 
   // Offers & Promo Code state
   const [availableOffers, setAvailableOffers] = useState<PublicOfferDto[]>([]);
@@ -221,18 +255,22 @@ function CartCheckoutContent() {
 
   if (redirectingOrderId) {
     return (
-      <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 text-center">
+      <div
+        style={{ backgroundColor: theme.pageBg, color: theme.textPrimary }}
+        className="flex min-h-screen flex-col items-center justify-center px-4 text-center"
+      >
         <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
           <CheckCircle2 className="h-8 w-8" />
         </div>
-        <h2 className="mt-4 font-semibold text-slate-900 text-xl">Order Sent to Kitchen</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <h2 className="mt-4 font-semibold text-xl">Order Sent to Kitchen</h2>
+        <p style={{ color: theme.textSecondary }} className="mt-1 text-sm">
           Redirecting you to live kitchen tracking and your consolidated bill...
         </p>
-        <Loader2 className="mt-5 h-6 w-6 animate-spin text-orange-600" />
+        <Loader2 className="mt-5 h-6 w-6 animate-spin" style={{ color: accentColor }} />
         <Link
           href={`/${tenantSlug}/order/${redirectingOrderId}`}
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#C84B1F] px-5 py-2.5 font-medium text-sm text-white transition-colors hover:bg-[#AC3D16]"
+          style={{ backgroundColor: accentColor, color: accentTextColor }}
+          className="mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-medium text-sm transition-opacity hover:opacity-90"
         >
           <span>Open Live Order Tracker</span>
         </Link>
@@ -242,17 +280,24 @@ function CartCheckoutContent() {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+      <div
+        style={{ backgroundColor: theme.pageBg, color: theme.textPrimary }}
+        className="flex min-h-screen flex-col items-center justify-center px-4 text-center"
+      >
+        <div
+          style={{ backgroundColor: accentSoftBg, color: accentColor }}
+          className="flex h-16 w-16 items-center justify-center rounded-xl"
+        >
           <UtensilsCrossed className="h-8 w-8" />
         </div>
-        <h2 className="mt-4 font-semibold text-slate-900 text-xl">Your Cart is Empty</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <h2 className="mt-4 font-semibold text-xl">Your Cart is Empty</h2>
+        <p style={{ color: theme.textSecondary }} className="mt-1 text-sm">
           Discover our mouth-watering dishes and add them to your order.
         </p>
         <Link
           href={`/${tenantSlug}/menu`}
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#C84B1F] px-5 py-2.5 font-medium text-sm text-white transition-colors hover:bg-[#AC3D16]"
+          style={{ backgroundColor: accentColor, color: accentTextColor }}
+          className="mt-6 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-medium text-sm transition-opacity hover:opacity-90"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Browse Menu</span>
@@ -262,12 +307,14 @@ function CartCheckoutContent() {
   }
 
   return (
+    <div style={{ backgroundColor: theme.pageBg, color: theme.textPrimary }} className="min-h-screen">
     <div className="mx-auto max-w-2xl px-4 py-4 pb-20">
       {/* Back to Menu */}
       <div className="flex items-center justify-between mb-4">
         <Link
           href={`/${tenantSlug}/menu`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900"
+          style={{ color: theme.textSecondary }}
+          className="inline-flex items-center gap-1.5 text-xs font-bold hover:opacity-80"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Menu</span>
@@ -282,16 +329,22 @@ function CartCheckoutContent() {
 
       {/* Table Badge Header */}
       {session ? (
-        <div className="rounded-xl border border-orange-100 bg-white p-4 shadow-xs mb-5 flex items-center justify-between">
+        <div
+          style={{ backgroundColor: theme.cardBg, borderColor: theme.border }}
+          className="rounded-xl border p-4 shadow-xs mb-5 flex items-center justify-between"
+        >
           <div>
-            <span className="text-xs font-medium text-[#C84B1F]">
+            <span style={{ color: accentColor }} className="text-xs font-medium">
               Table order
             </span>
-            <h1 className="font-semibold text-slate-900 text-lg">
+            <h1 style={{ color: theme.textPrimary }} className="font-semibold text-lg">
               {session.tenantName} • {session.tableLabel}
             </h1>
           </div>
-          <span className="rounded-lg bg-orange-50 px-2.5 py-1 font-mono font-semibold text-[#C84B1F] text-xs">
+          <span
+            style={{ backgroundColor: accentSoftBg, color: accentColor }}
+            className="rounded-lg px-2.5 py-1 font-mono font-semibold text-xs"
+          >
             {session.tableCode}
           </span>
         </div>
@@ -310,7 +363,8 @@ function CartCheckoutContent() {
             type="button"
             disabled={connectingTable}
             onClick={handleConnectDemoTable}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-orange-700 disabled:opacity-50 transition"
+            style={{ backgroundColor: accentColor, color: accentTextColor }}
+            className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-xs hover:opacity-90 disabled:opacity-50 transition"
           >
             {connectingTable ? (
               <>
@@ -443,7 +497,7 @@ function CartCheckoutContent() {
       {/* Offers & Promo Code */}
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs mb-5">
         <div className="flex items-center gap-2 mb-3">
-          <Tag className="h-4 w-4 text-orange-600" />
+          <Tag className="h-4 w-4" style={{ color: accentColor }} />
           <h3 className="font-bold text-slate-900 text-sm">Offers &amp; Promo Code</h3>
         </div>
 
@@ -511,7 +565,8 @@ function CartCheckoutContent() {
                   {availableOffers.map((offer) => (
                     <div
                       key={offer.id}
-                      className="flex items-center justify-between rounded-xl border border-orange-100 bg-orange-50/40 px-3 py-2"
+                      style={{ borderColor: accentSoftBg, backgroundColor: accentSoftBg }}
+                      className="flex items-center justify-between rounded-xl border px-3 py-2"
                     >
                       <div>
                         <div className="flex items-center gap-2">
@@ -519,7 +574,10 @@ function CartCheckoutContent() {
                             {offer.name}
                           </span>
                           {offer.code && (
-                            <span className="rounded bg-orange-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-orange-700">
+                            <span
+                              style={{ backgroundColor: '#FFFFFF', color: accentColor }}
+                              className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
+                            >
                               {offer.code}
                             </span>
                           )}
@@ -537,7 +595,8 @@ function CartCheckoutContent() {
                         type="button"
                         disabled={validatingOffer}
                         onClick={() => validateAndApplyOffer({ offerId: offer.id })}
-                        className="rounded-lg bg-orange-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-orange-700 disabled:opacity-50"
+                        style={{ backgroundColor: accentColor, color: accentTextColor }}
+                        className="rounded-lg px-3 py-1.5 text-[11px] font-bold hover:opacity-90 disabled:opacity-50"
                       >
                         Apply
                       </button>
@@ -579,7 +638,7 @@ function CartCheckoutContent() {
               <span className="font-semibold text-slate-900 text-base">Total amount</span>
               <p className="text-[11px] text-slate-500">Pay at table after dining</p>
             </div>
-            <span className="font-semibold tabular-nums text-[#C84B1F] text-xl">
+            <span style={{ color: accentColor }} className="font-semibold tabular-nums text-xl">
               ₹{(finalTotalMinor / 100).toFixed(2)}
             </span>
           </div>
@@ -598,7 +657,8 @@ function CartCheckoutContent() {
         type="button"
         disabled={isSubmitting}
         onClick={handlePlaceOrder}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C84B1F] py-3.5 font-semibold text-white transition-colors hover:bg-[#AC3D16] active:scale-[0.99] disabled:opacity-50"
+        style={{ backgroundColor: accentColor, color: accentTextColor }}
+        className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 font-semibold transition-opacity hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
       >
         {isSubmitting ? (
           <>
@@ -617,6 +677,7 @@ function CartCheckoutContent() {
         <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
         <span>Prices verified server-side • One consolidated bill per table</span>
       </div>
+    </div>
     </div>
   );
 }

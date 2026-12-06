@@ -11,6 +11,13 @@ import {
 } from '@/components/ContentBlockRenderer';
 import { getTenantThemeStyleVars, isDarkThemePreset } from '@/lib/tenant-theme';
 import {
+  cacheTenantTheme,
+  getCachedTenantTheme,
+  getContrastTextColor,
+  hexToSoftTint,
+  normalizeAccentColor,
+} from '@/components/storefront/theme';
+import {
   Search,
   SlidersHorizontal,
   Plus,
@@ -37,6 +44,10 @@ function CustomerMenuContent() {
 
   const [menu, setMenu] = useState<PublicMenuResponseDto | null>(null);
   const [siteContent, setSiteContent] = useState<PublicSiteResponseDto | null>(null);
+  const cachedTheme = useMemo(() => getCachedTenantTheme(tenantSlug), [tenantSlug]);
+  const effectiveAccent = normalizeAccentColor(siteContent?.accentColor || cachedTheme?.accentColor);
+  const accentTextColor = getContrastTextColor(effectiveAccent);
+  const accentSoftBg = hexToSoftTint(effectiveAccent, 0.1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +74,9 @@ function CustomerMenuContent() {
         if (!isMounted) return;
         setMenu(data);
         setSiteContent(siteRes);
+        if (siteRes) {
+          cacheTenantTheme(tenantSlug, siteRes.themePreset, siteRes.accentColor);
+        }
         if (session && session.taxRatePercent !== data.taxRatePercent) {
           setSession({ ...session, taxRatePercent: data.taxRatePercent });
         }
@@ -158,11 +172,20 @@ function CustomerMenuContent() {
   };
 
   if (loading) {
+    const loadingBg = cachedTheme
+      ? THEME_PRESET_STYLES[cachedTheme.themePreset]?.pageBg
+      : undefined;
+    const loadingText = cachedTheme
+      ? THEME_PRESET_STYLES[cachedTheme.themePreset]?.textPrimary
+      : undefined;
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-600" />
-        <h3 className="mt-4 font-bold text-slate-800 text-lg">Loading Menu...</h3>
-        <p className="mt-1 text-sm text-slate-500">Retrieving culinary selections</p>
+      <div
+        style={{ backgroundColor: loadingBg, color: loadingText }}
+        className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center"
+      >
+        <Loader2 className="h-8 w-8 animate-spin" style={{ color: effectiveAccent }} />
+        <h3 className="mt-4 font-bold text-lg">Loading Menu...</h3>
+        <p className="mt-1 text-sm opacity-70">Retrieving culinary selections</p>
       </div>
     );
   }
@@ -177,7 +200,8 @@ function CustomerMenuContent() {
         <p className="mt-1 text-sm text-slate-600">{error || 'Restaurant not found'}</p>
         <button
           onClick={() => window.location.reload()}
-          className="mt-4 rounded-xl bg-orange-600 px-4 py-2 font-semibold text-sm text-white hover:bg-orange-700"
+          style={{ backgroundColor: effectiveAccent, color: accentTextColor }}
+          className="mt-4 rounded-xl px-4 py-2 font-semibold text-sm transition-opacity hover:opacity-90"
         >
           Try Again
         </button>
@@ -254,13 +278,24 @@ function CustomerMenuContent() {
 
           {/* Table Badge */}
           {session ? (
-            <div className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50/70 px-3.5 py-1.5 self-start sm:self-auto">
+            <div
+              style={{ borderColor: effectiveAccent, backgroundColor: accentSoftBg }}
+              className="inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 self-start sm:self-auto"
+            >
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               <div className="text-left">
-                <span className="block font-bold text-orange-950 text-xs">
+                <span
+                  style={{ color: activeTheme?.textPrimary || '#161513' }}
+                  className="block font-bold text-xs"
+                >
                   {session.tableLabel} ({session.tableCode})
                 </span>
-                <span className="block text-[10px] text-orange-800 font-medium">Active Dine-in</span>
+                <span
+                  style={{ color: effectiveAccent }}
+                  className="block text-[10px] font-medium"
+                >
+                  Active Dine-in
+                </span>
               </div>
             </div>
           ) : (
@@ -275,14 +310,23 @@ function CustomerMenuContent() {
                   setSession(data);
                 } catch {}
               }}
-              className="inline-flex items-center gap-2 rounded-xl border border-dashed border-orange-300 bg-orange-50/50 hover:bg-orange-100/70 px-3.5 py-1.5 self-start sm:self-auto transition"
+              style={{ borderColor: effectiveAccent, backgroundColor: accentSoftBg }}
+              className="inline-flex items-center gap-2 rounded-xl border border-dashed px-3.5 py-1.5 self-start sm:self-auto transition-opacity hover:opacity-85"
             >
-              <span className="h-2 w-2 rounded-full bg-orange-400" />
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: effectiveAccent }} />
               <div className="text-left">
-                <span className="block font-bold text-orange-900 text-xs">
+                <span
+                  style={{ color: activeTheme?.textPrimary || '#161513' }}
+                  className="block font-bold text-xs"
+                >
                   Connect to Table 4
                 </span>
-                <span className="block text-[10px] text-orange-700 font-medium">Click to set table</span>
+                <span
+                  style={{ color: effectiveAccent }}
+                  className="block text-[10px] font-medium"
+                >
+                  Click to set table
+                </span>
               </div>
             </button>
           )}
@@ -383,7 +427,8 @@ function CustomerMenuContent() {
                 setVegOnly(false);
                 setSelectedCategory('all');
               }}
-              className="mt-3 text-xs font-bold text-orange-600 hover:underline"
+              style={{ color: effectiveAccent }}
+              className="mt-3 text-xs font-bold hover:underline"
             >
               Clear filters
             </button>
@@ -534,18 +579,18 @@ function CustomerMenuContent() {
           <button
             type="button"
             onClick={() => router.push(`/${tenantSlug}/cart`)}
-            style={{ backgroundColor: siteContent?.accentColor || '#C84B1F' }}
-            className="flex w-full items-center justify-between rounded-xl px-5 py-3.5 text-white shadow-sm transition-opacity hover:opacity-95 active:scale-[0.99]"
+            style={{ backgroundColor: effectiveAccent, color: accentTextColor }}
+            className="flex w-full items-center justify-between rounded-xl px-5 py-3.5 shadow-sm transition-opacity hover:opacity-95 active:scale-[0.99]"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/20">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-black/15">
                 <ShoppingBag className="h-4 w-4" />
               </div>
               <div className="text-left">
                 <span className="block font-semibold text-sm leading-tight">
                   {totalItemCount} {totalItemCount === 1 ? 'item' : 'items'}
                 </span>
-                <span className="block text-xs text-orange-100 font-medium leading-tight">
+                <span className="block text-xs font-medium leading-tight opacity-85">
                   ₹{(totalMinor / 100).toFixed(2)} (incl. taxes)
                 </span>
               </div>
@@ -563,6 +608,8 @@ function CustomerMenuContent() {
       {activeItemForModal && (
         <FoodDetailsModal
           item={activeItemForModal}
+          accentColor={effectiveAccent}
+          themePreset={siteContent?.themePreset}
           onClose={() => setActiveItemForModal(null)}
           onAddToCart={handleModalAddToCart}
         />
