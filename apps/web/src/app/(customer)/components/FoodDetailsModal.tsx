@@ -2,11 +2,23 @@
 
 import React, { useState, useMemo } from 'react';
 import { X, Plus, Minus, Check } from 'lucide-react';
-import type { MenuItemDto, ModifierGroupDto, MenuItemModifierDto } from '@restaurant-saas/contracts';
+import type {
+  MenuItemDto,
+  ModifierGroupDto,
+  MenuItemModifierDto,
+  ThemePresetCode,
+} from '@restaurant-saas/contracts';
 import type { CartModifier, CartAddOptions } from '@/lib/customer-cart';
+import {
+  getContrastTextColor,
+  hexToSoftTint,
+  normalizeAccentColor,
+} from '@/components/storefront/theme';
 
 interface FoodDetailsModalProps {
   item: MenuItemDto;
+  accentColor?: string;
+  themePreset?: ThemePresetCode;
   onClose: () => void;
   onAddToCart: (
     item: MenuItemDto,
@@ -25,7 +37,16 @@ const SPICE_LABELS: Record<string, string> = {
   EXTRA_SPICY: 'Extra Spicy',
 };
 
-export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDetailsModalProps) {
+export default function FoodDetailsModal({
+  item,
+  accentColor: rawAccentColor,
+  themePreset,
+  onClose,
+  onAddToCart,
+}: FoodDetailsModalProps) {
+  const accentColor = normalizeAccentColor(rawAccentColor);
+  const accentTextColor = getContrastTextColor(accentColor);
+  const accentSoftBg = hexToSoftTint(accentColor, 0.1);
   const availableVariants = useMemo(
     () => (item.variants || []).filter((v) => v.isAvailable !== false),
     [item.variants]
@@ -252,7 +273,10 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
                   <h4 className="font-bold text-slate-900 text-sm">Serving Size</h4>
                   <p className="text-xs text-slate-500">Select 1 (Required)</p>
                 </div>
-                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+                <span
+                  style={{ backgroundColor: accentSoftBg, color: accentColor }}
+                  className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                >
                   REQUIRED
                 </span>
               </div>
@@ -267,17 +291,27 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
                         setValidationError(null);
                         setSelectedVariantId(variant.id);
                       }}
+                      style={
+                        isSelected
+                          ? { borderColor: accentColor, backgroundColor: accentSoftBg }
+                          : undefined
+                      }
                       className={`flex w-full items-center justify-between rounded-lg border p-3 text-left transition ${
                         isSelected
-                          ? 'border-orange-500 bg-orange-50/50 shadow-xs'
+                          ? 'shadow-xs'
                           : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div
+                          style={
+                            isSelected
+                              ? { borderColor: accentColor, backgroundColor: accentColor, color: accentTextColor }
+                              : undefined
+                          }
                           className={`flex h-4 w-4 items-center justify-center rounded-full border transition ${
                             isSelected
-                              ? 'border-orange-600 bg-orange-600 text-white'
+                              ? ''
                               : 'border-slate-300 bg-white'
                           }`}
                         >
@@ -329,17 +363,27 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
                       key={compId}
                       type="button"
                       onClick={() => comp.id && toggleOptionalMealComponent(comp.id)}
+                      style={
+                        isSelected
+                          ? { borderColor: accentColor, backgroundColor: accentSoftBg }
+                          : undefined
+                      }
                       className={`flex w-full items-center justify-between rounded-lg border p-3 text-left transition ${
                         isSelected
-                          ? 'border-orange-500 bg-orange-50/50 shadow-xs'
+                          ? 'shadow-xs'
                           : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div
+                          style={
+                            isSelected
+                              ? { borderColor: accentColor, backgroundColor: accentColor, color: accentTextColor }
+                              : undefined
+                          }
                           className={`flex h-4 w-4 items-center justify-center rounded-sm border transition ${
                             isSelected
-                              ? 'border-orange-600 bg-orange-600 text-white'
+                              ? ''
                               : 'border-slate-300 bg-white'
                           }`}
                         >
@@ -378,7 +422,10 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
                     </p>
                   </div>
                   {group.isRequired && (
-                    <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+                    <span
+                      style={{ backgroundColor: accentSoftBg, color: accentColor }}
+                      className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                    >
                       REQUIRED
                     </span>
                   )}
@@ -392,19 +439,29 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
                         key={mod.id}
                         type="button"
                         onClick={() => handleModifierToggle(group, mod)}
+                        style={
+                          isSelected
+                            ? { borderColor: accentColor, backgroundColor: accentSoftBg }
+                            : undefined
+                        }
                         className={`flex w-full items-center justify-between rounded-lg border p-3 text-left transition ${
                           isSelected
-                            ? 'border-orange-500 bg-orange-50/50 shadow-xs'
+                            ? 'shadow-xs'
                             : 'border-slate-200 bg-white hover:border-slate-300'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <div
-                            className={`flex h-4 w-4 items-center justify-center rounded-${
-                              isSingle ? 'full' : 'sm'
+                            style={
+                              isSelected
+                                ? { borderColor: accentColor, backgroundColor: accentColor, color: accentTextColor }
+                                : undefined
+                            }
+                            className={`flex h-4 w-4 items-center justify-center ${
+                              isSingle ? 'rounded-full' : 'rounded-sm'
                             } border transition ${
                               isSelected
-                                ? 'border-orange-600 bg-orange-600 text-white'
+                                ? ''
                                 : 'border-slate-300 bg-white'
                             }`}
                           >
@@ -435,7 +492,8 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
               onChange={(e) => setSpecialInstructions(e.target.value)}
               placeholder="e.g. Extra spicy, no onions, dressing on the side..."
               rows={2}
-              className="w-full rounded-xl border border-slate-200 p-3 text-sm placeholder:text-slate-400 focus:border-orange-500 focus:outline-hidden focus:ring-1 focus:ring-orange-500"
+              style={{ '--tw-ring-color': accentColor } as React.CSSProperties}
+              className="w-full rounded-xl border border-slate-200 p-3 text-sm placeholder:text-slate-400 focus:outline-hidden focus:ring-1"
             />
           </div>
         </div>
@@ -466,7 +524,8 @@ export default function FoodDetailsModal({ item, onClose, onAddToCart }: FoodDet
             <button
               type="button"
               onClick={handleSubmit}
-              className="flex-1 rounded-xl bg-[#C84B1F] py-3 px-4 font-semibold text-white transition-colors hover:bg-[#AC3D16] active:scale-[0.99]"
+              style={{ backgroundColor: accentColor, color: accentTextColor }}
+              className="flex-1 rounded-xl py-3 px-4 font-semibold transition-opacity hover:opacity-90 active:scale-[0.99]"
             >
               Add to Cart • ₹{formattedTotalPrice}
             </button>

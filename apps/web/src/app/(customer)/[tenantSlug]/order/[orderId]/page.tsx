@@ -1,9 +1,17 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { publicFetch } from '@/lib/api';
+import {
+  cacheTenantTheme,
+  getCachedTenantTheme,
+  getContrastTextColor,
+  hexToSoftTint,
+  normalizeAccentColor,
+  resolveStorefrontTheme,
+} from '@/components/storefront/theme';
 import {
   Clock,
   CheckCircle2,
@@ -24,6 +32,7 @@ import type {
   CustomerOrderResponseDto,
   TableSessionOrdersSummaryDto,
   CustomerBillSummaryDto,
+  PublicSiteResponseDto,
 } from '@restaurant-saas/contracts';
 
 const STATUS_STEPS = [
@@ -63,6 +72,31 @@ export default function OrderTrackingPage() {
   const [billSummary, setBillSummary] = useState<CustomerBillSummaryDto | null>(null);
   const [sessionTokenState, setSessionTokenState] = useState<string | null>(null);
   const [upiRefInput, setUpiRefInput] = useState('');
+  const cachedTheme = useMemo(() => getCachedTenantTheme(tenantSlug), [tenantSlug]);
+  const [siteTheme, setSiteTheme] = useState<{
+    themePreset: PublicSiteResponseDto['themePreset'];
+    accentColor: string;
+  } | null>(cachedTheme);
+
+  const theme = resolveStorefrontTheme(siteTheme?.themePreset);
+  const accentColor = normalizeAccentColor(siteTheme?.accentColor);
+  const accentTextColor = getContrastTextColor(accentColor);
+  const accentSoftBg = hexToSoftTint(accentColor, 0.1);
+
+  useEffect(() => {
+    if (!tenantSlug) return;
+    let cancelled = false;
+    publicFetch<PublicSiteResponseDto>(`/v1/public/site/${encodeURIComponent(tenantSlug)}`)
+      .then((res) => {
+        if (cancelled || !res) return;
+        setSiteTheme({ themePreset: res.themePreset, accentColor: res.accentColor });
+        cacheTenantTheme(tenantSlug, res.themePreset, res.accentColor);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [tenantSlug]);
   const [submittingRef, setSubmittingRef] = useState(false);
   const [refFeedback, setRefFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -138,25 +172,36 @@ export default function OrderTrackingPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[70vh] flex-col items-center justify-center p-6 text-center">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-600" />
-        <h2 className="mt-4 font-bold text-slate-800 text-lg">Retrieving Order Status...</h2>
-        <p className="mt-1 text-sm text-slate-500">Connecting to restaurant live tracking</p>
+      <div
+        style={{ backgroundColor: theme.pageBg, color: theme.textPrimary }}
+        className="flex min-h-screen flex-col items-center justify-center p-6 text-center"
+      >
+        <Loader2 className="h-8 w-8 animate-spin" style={{ color: accentColor }} />
+        <h2 className="mt-4 font-bold text-lg">Retrieving Order Status...</h2>
+        <p style={{ color: theme.textSecondary }} className="mt-1 text-sm">
+          Connecting to restaurant live tracking
+        </p>
       </div>
     );
   }
 
   if (error || !order) {
     return (
-      <div className="flex min-h-[70vh] flex-col items-center justify-center p-6 text-center">
+      <div
+        style={{ backgroundColor: theme.pageBg, color: theme.textPrimary }}
+        className="flex min-h-screen flex-col items-center justify-center p-6 text-center"
+      >
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
           <AlertCircle className="h-6 w-6" />
         </div>
-        <h2 className="mt-3 font-bold text-slate-900 text-lg">Order Not Found</h2>
-        <p className="mt-1 text-sm text-slate-600">{error || 'Unable to locate order records'}</p>
+        <h2 className="mt-3 font-bold text-lg">Order Not Found</h2>
+        <p style={{ color: theme.textSecondary }} className="mt-1 text-sm">
+          {error || 'Unable to locate order records'}
+        </p>
         <button
           onClick={() => router.push(`/${tenantSlug}/menu`)}
-          className="mt-4 rounded-xl bg-orange-600 px-4 py-2 font-semibold text-sm text-white hover:bg-orange-700"
+          style={{ backgroundColor: accentColor, color: accentTextColor }}
+          className="mt-4 rounded-xl px-4 py-2 font-semibold text-sm hover:opacity-90"
         >
           Return to Menu
         </button>
@@ -167,12 +212,16 @@ export default function OrderTrackingPage() {
   const currentStep = getStatusStepIndex(order.status);
 
   return (
+    <div style={{ backgroundColor: theme.pageBg, color: theme.textPrimary }} className="min-h-screen">
     <div className="mx-auto max-w-2xl px-4 py-4 pb-20">
       {/* Table & Order Header */}
-      <div className="rounded-xl border border-orange-100 bg-white p-5 shadow-xs mb-5">
+      <div
+        style={{ backgroundColor: theme.cardBg, borderColor: theme.border }}
+        className="rounded-xl border p-5 shadow-xs mb-5"
+      >
         <div className="flex items-center justify-between">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#C84B1F]">
+            <div style={{ color: accentColor }} className="flex items-center gap-1.5 text-xs font-medium">
               <ChefHat className="h-4 w-4" />
               <span>Live Kitchen Tracker</span>
             </div>
@@ -185,7 +234,10 @@ export default function OrderTrackingPage() {
           </div>
 
           <div className="text-right">
-            <span className="inline-flex items-center rounded-md bg-orange-50 px-2.5 py-1 font-mono font-semibold text-[#C84B1F] text-xs">
+            <span
+              style={{ backgroundColor: accentSoftBg, color: accentColor }}
+              className="inline-flex items-center rounded-md px-2.5 py-1 font-mono font-semibold text-xs"
+            >
               {order.status}
             </span>
             <p className="text-[10px] text-slate-400 mt-1">
@@ -196,13 +248,19 @@ export default function OrderTrackingPage() {
 
         {/* Chef ETA Banner */}
         {order.chefEtaMinutes && order.status !== 'SERVED' && order.status !== 'COMPLETED' && order.status !== 'REJECTED' && order.status !== 'CANCELLED' && (
-          <div className="mt-4 flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50/70 p-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-600 text-white">
+          <div
+            style={{ borderColor: accentColor, backgroundColor: accentSoftBg }}
+            className="mt-4 flex items-center gap-3 rounded-xl border p-3"
+          >
+            <div
+              style={{ backgroundColor: accentColor, color: accentTextColor }}
+              className="flex h-9 w-9 items-center justify-center rounded-lg"
+            >
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <span className="block font-bold text-orange-950 text-xs">Estimated Prep Time</span>
-              <span className="block font-semibold text-orange-800 text-sm">
+              <span className="block font-bold text-slate-900 text-xs">Estimated Prep Time</span>
+              <span style={{ color: accentColor }} className="block font-semibold text-sm">
                 ~{order.chefEtaMinutes} minutes until ready
               </span>
             </div>
@@ -236,8 +294,9 @@ export default function OrderTrackingPage() {
           {/* Progress bar line */}
           <div className="absolute left-4 top-4 bottom-4 w-0.5 bg-slate-200" />
           <div
-            className="absolute left-4 top-4 w-0.5 bg-[#C84B1F] transition-[height] duration-500"
+            className="absolute left-4 top-4 w-0.5 transition-[height] duration-500"
             style={{
+              backgroundColor: accentColor,
               height: `${(Math.min(currentStep, STATUS_STEPS.length - 1) / (STATUS_STEPS.length - 1)) * 100}%`,
             }}
           />
@@ -255,11 +314,21 @@ export default function OrderTrackingPage() {
                 <div key={step.key} className="relative flex items-start gap-4">
                   {/* Step circle */}
                   <div
-                    className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
+                    style={
                       isTicked
-                        ? 'border-orange-600 bg-orange-600 text-white'
+                        ? { borderColor: accentColor, backgroundColor: accentColor, color: accentTextColor }
                         : isCurrent
-                        ? 'border-orange-600 bg-white text-orange-600 ring-4 ring-orange-100'
+                        ? {
+                            borderColor: accentColor,
+                            backgroundColor: '#FFFFFF',
+                            color: accentColor,
+                            boxShadow: `0 0 0 4px ${accentSoftBg}`,
+                          }
+                        : undefined
+                    }
+                    className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
+                      isTicked || isCurrent
+                        ? ''
                         : 'border-slate-300 bg-white text-slate-400'
                     }`}
                   >
@@ -272,8 +341,9 @@ export default function OrderTrackingPage() {
 
                   <div className="pt-0.5">
                     <span
+                      style={isCurrent ? { color: accentColor } : undefined}
                       className={`block text-sm font-bold ${
-                        isCurrent ? 'text-orange-900' : isTicked ? 'text-slate-900' : 'text-slate-400'
+                        isCurrent ? '' : isTicked ? 'text-slate-900' : 'text-slate-400'
                       }`}
                     >
                       {step.label}
@@ -369,7 +439,10 @@ export default function OrderTrackingPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs mb-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-50 text-[#C84B1F]">
+              <div
+                style={{ backgroundColor: accentSoftBg, color: accentColor }}
+                className="flex h-8 w-8 items-center justify-center rounded-xl"
+              >
                 <QrCode className="h-4 w-4" />
               </div>
               <div>
@@ -412,14 +485,17 @@ export default function OrderTrackingPage() {
             </div>
             <div className="flex justify-between items-baseline border-t border-slate-200 pt-2 font-semibold text-sm text-slate-900">
               <span>Total Payable to Restaurant</span>
-              <span className="text-base text-[#C84B1F]">
+              <span style={{ color: accentColor }} className="text-base">
                 ₹{(billSummary.totalMinor / 100).toFixed(2)}
               </span>
             </div>
           </div>
 
           {billSummary.bill?.status !== 'VERIFIED_PAID' && billSummary.paymentSettings?.isActive && (
-            <div className="rounded-xl border border-orange-100 bg-orange-50/40 p-4 space-y-3">
+            <div
+              style={{ borderColor: accentSoftBg, backgroundColor: accentSoftBg }}
+              className="rounded-xl border p-4 space-y-3"
+            >
               <div className="text-center">
                 <p className="text-xs font-bold text-slate-900">
                   Pay Directly to {billSummary.paymentSettings.displayName || billSummary.tenantName}
@@ -518,7 +594,8 @@ export default function OrderTrackingPage() {
                   <button
                     type="submit"
                     disabled={submittingRef || upiRefInput.trim().length < 4}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#C84B1F] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#c54d02] disabled:opacity-50 transition"
+                    style={{ backgroundColor: accentColor, color: accentTextColor }}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold hover:opacity-90 disabled:opacity-50 transition"
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>{submittingRef ? 'Sending...' : 'Notify Staff'}</span>
@@ -534,12 +611,14 @@ export default function OrderTrackingPage() {
       <div className="flex flex-col sm:flex-row gap-3">
         <Link
           href={`/${tenantSlug}/menu`}
-          className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-[#C84B1F] py-3.5 font-semibold text-white transition-colors hover:bg-[#AC3D16]"
+          style={{ backgroundColor: accentColor, color: accentTextColor }}
+          className="flex-1 flex items-center justify-center gap-2 rounded-xl py-3.5 font-semibold transition-opacity hover:opacity-90"
         >
           <PlusCircle className="h-4 w-4" />
           <span>Add More Dishes to Table</span>
         </Link>
       </div>
+    </div>
     </div>
   );
 }
